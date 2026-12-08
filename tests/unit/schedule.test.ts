@@ -105,9 +105,9 @@ describe('buildSchedule', () => {
     const firstPostLock = second.slots.find((s) => s.start >= lockUntil);
     expect(firstPostLock?.id).toBe('NEW');
     expectContiguous(second.slots);
-    // ...and it is not double-played later in the same cycle
+    // ...and it doesn't come round again for at least half a pass
     const idx = second.slots.findIndex((s) => s.id === 'NEW');
-    const rest = second.slots.slice(idx + 1, idx + catalog.length);
+    const rest = second.slots.slice(idx + 1, idx + 1 + Math.floor((catalog.length + 1) / 2));
     expect(rest.map((s) => s.id)).not.toContain('NEW');
   });
 
@@ -156,13 +156,35 @@ describe('buildSchedule', () => {
     expect(ids.slice(0, 5)).toEqual(['e1', 'e2', 'e3', 'e4', 'e1']);
   });
 
+  it('later passes are shuffled afresh (not the same halves every time)', () => {
+    const { slots } = buildSchedule(station, catalog, [], emptyState(), NOW, {
+      ...rules,
+      horizonHours: 48,
+    });
+    const n = catalog.length;
+    const halves = new Set<string>();
+    for (let k = 0; (k + 1) * n <= slots.length && k < 20; k++)
+      halves.add(
+        slots
+          .slice(k * n, k * n + n / 2)
+          .map((s) => s.id)
+          .sort()
+          .join(),
+      );
+    expect(halves.size).toBeGreaterThan(3);
+  });
+
   it('a re-planned pass does not repeat a song that was just played', () => {
     const first = buildSchedule(station, catalog, [], emptyState(), NOW, rules);
     const later = NOW + HOUR;
     const added = [...catalog, song('new2', 200, { publishedAt: '2020-01-01T00:00:00Z' })];
     const res = buildSchedule(station, added, first.slots, first.state, later, rules);
     const n = added.length;
-    for (let i = 0; i < res.slots.length; i++) {
+    // the songs around the re-plan: what was on air or locked, then the first re-planned pass
+    const lock = later + rules.lockMinutes * 60_000;
+    const firstNew = res.slots.findIndex((s) => s.start >= lock);
+    const onAir = res.slots.findIndex((s) => s.start + s.dur * 1000 > later);
+    for (let i = onAir; i < firstNew; i++) {
       const id = res.slots[i]!.id;
       const again = res.slots.findIndex((s, j) => j > i && s.id === id);
       if (again > 0) expect(again - i, id).toBeGreaterThanOrEqual(Math.floor(n / 2));

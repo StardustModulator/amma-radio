@@ -163,6 +163,8 @@ export function buildSchedule(
     .filter(
       (v) =>
         !ordered &&
+        // (on a re-plan only what is new to this plan: last week's uploads already had their turn)
+        (!replan || !known.has(v.id)) &&
         now - Date.parse(v.firstSeenAt) < windowMs &&
         now - Date.parse(v.publishedAt) < windowMs &&
         !state.aired.includes(v.id) &&
@@ -190,6 +192,8 @@ export function buildSchedule(
 
   const horizon = now + rules.horizonHours * HOUR;
   const eligibleIds = eligible.map((v) => v.id);
+  let lastId = out[out.length - 1]?.id;
+  let freshPass = replan && !ordered; // the first pass of a re-plan keeps just-heard songs back
   let guard = 0;
 
   // 3) cycle queue: seeded shuffle per cycle, extended up to the horizon.
@@ -200,7 +204,15 @@ export function buildSchedule(
       const order = ordered
         ? [...serialOrder]
         : cycleOrder(station.id, state.cycleIndex, eligibleIds);
-      state.remaining = ordered ? order : recentLast(order, out);
+      if (freshPass) {
+        state.remaining = recentLater(order, out);
+        freshPass = false;
+      } else {
+        if (!ordered && order.length > 1 && order[0] === lastId) {
+          [order[0], order[1]] = [order[1] as VideoId, order[0] as VideoId];
+        }
+        state.remaining = order;
+      }
       state.aired = [];
     }
     const id = state.remaining.shift();
@@ -209,24 +221,22 @@ export function buildSchedule(
     out.push({ id, start: cursor, dur: item.durationSec });
     state.aired.push(id);
     cursor += item.durationSec * 1000;
+    lastId = id;
   }
   return { slots: out, state };
 }
 
 /**
- * A new shuffled pass shouldn't repeat what was just heard: the songs of the last few slots
- * (up to half the pass) move to its end, keeping their shuffled order. Deterministic.
+ * The first pass after a re-plan shouldn't repeat what was just heard: the songs of the last few
+ * slots (up to half the pass) go to its end, in their shuffled order. (Only after a re-plan:
+ * doing it at every pass would freeze which songs are in which half.)
  */
-function recentLast(order: VideoId[], before: readonly Slot[]): VideoId[] {
-  const cap = Math.floor(order.length / 2);
-  const recent: VideoId[] = [];
-  for (let i = before.length - 1; i >= 0 && recent.length < cap; i--) {
+function recentLater(order: VideoId[], before: readonly Slot[]): VideoId[] {
+  const k = Math.floor(order.length / 2);
+  const recent = new Set<VideoId>();
+  for (let i = before.length - 1; i >= 0 && recent.size < k; i--) {
     const id = (before[i] as Slot).id;
-    if (!recent.includes(id) && order.includes(id)) recent.unshift(id);
+    if (order.includes(id)) recent.add(id);
   }
-  if (!recent.length) return order;
-  return [
-    ...order.filter((id) => !recent.includes(id)),
-    ...order.filter((id) => recent.includes(id)),
-  ];
+  return [...order.filter((id) => !recent.has(id)), ...order.filter((id) => recent.has(id))];
 }

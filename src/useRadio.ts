@@ -53,12 +53,14 @@ interface Current {
   slotStart: number;
   endsAt: number;
   loadedAt: number;
-  /** Already reloaded once after a stall (from-start mode). */
-  retried?: boolean;
 }
 
-/** A player that makes no progress this long (not paused, not in an ad) is stuck. */
+/**
+ * A player that makes no progress this long (not paused, not in a recognised ad) is stuck; each
+ * further retry of the same song waits twice as long. After MAX_RETRIES the song is given up.
+ */
 const STALL_MS = 45_000;
+const MAX_RETRIES = 4;
 /** Listener time may fall this far behind the station's clock before rejoining it. */
 const MAX_LAG_MS = 45 * 60_000;
 /** How long a video that errored is skipped: "can't play here" errors vs. one-off hiccups. */
@@ -154,7 +156,8 @@ export function useRadio(
   const badIds = useRef(new Map<string, number>());
   const isBad = useCallback((id: string) => (badIds.current.get(id) ?? 0) > Date.now(), []);
   const badSet = useCallback(() => new Set([...badIds.current.keys()].filter(isBad)), [isBad]);
-  const stallRef = useRef({ since: 0, ct: -1 });
+  /** Watchdog: when progress stopped, last position seen, retries, last good position. */
+  const stallRef = useRef({ since: 0, ct: -1, tries: 0, good: -1 });
   const waitUntilRef = useRef(0);
   /** Has the listener picked a station in this visit? (A remembered empty one is not reopened.) */
   const [tunedHere, setTunedHere] = useState(false);
@@ -310,13 +313,16 @@ export function useRadio(
       let np = nowPlaying(data.schedule, station.id, from, durationOf);
       // Fallen far behind (long pauses, ads, a locked phone) or out of the schedule's history:
       // rejoin the station where it is now (still from the song's first second).
+      let rejoined = false;
       if (np && (np.fallback || real - from > MAX_LAG_MS)) {
         const onAir = nowPlaying(data.schedule, station.id, real, durationOf);
-        if (onAir && !onAir.fallback) np = onAir;
+        if (onAir && !onAir.fallback) [np, rejoined] = [onAir, true];
       }
       for (let i = 0; np && i < 50; i++) {
-        // (If the hourly refresh moved the schedule, don't replay the song that just ended.)
-        const again = prev !== undefined && np.id === prev.id && np.slotStart < prev.endsAt;
+        // (If the hourly refresh moved the schedule, or we just rejoined the station, don't
+        // replay the song that just ended.)
+        const again =
+          prev !== undefined && np.id === prev.id && (rejoined || np.slotStart < prev.endsAt);
         if (!isBad(np.id) && !again) break;
         np = nowPlaying(data.schedule, station.id, np.endsAt, durationOf);
       }
@@ -330,7 +336,7 @@ export function useRadio(
         setStatus('tuning');
         return;
       }
-      stallRef.current = { since: 0, ct: -1 };
+      stallRef.current = { since: 0, ct: -1, tries: 0, good: -1 };
       lagRef.current = real - np.slotStart;
       p.loadVideoById({ videoId: np.id, startSeconds: 0 });
       if (prev) playStatic(volumeRef.current, poweredRef.current);
@@ -372,21 +378,28 @@ export function useRadio(
         setStatus(isAd ? 'ad' : 'playing'); // (no-op when unchanged)
       }
 
-      // Watchdog (real time): a player that makes no progress — stuck buffering after the
-      // network dropped, an unknown error, a missing "ended" — gets the song reloaded where it
-      // was once, then the next song. A pause (the phone's lock screen) is not a stall.
+      // Watchdog (real time): a player that makes no progress (stuck buffering after the
+      // network dropped, an unknown error, a missing "ended") gets the SAME song reloaded, from
+      // where it really played to (0:00 if it never started), waiting longer each time: a slow
+      // network or an unrecognised ad must never cost her a song. Only a song that already
+      // reached its end, or one that failed MAX_RETRIES times (~11 min), gives way to the next.
+      // A pause (the phone's lock screen) or being offline is not a stall.
       const st = stallRef.current;
+      if (state === 1 && ours && !isAd && playerDur > 0 && ct > 0) st.good = ct;
       const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
       const moving = offline || state === 2 || (state === 1 && (isAd || ct !== st.ct));
       st.ct = ct;
       if (moving) st.since = 0;
       else if (!st.since) st.since = real;
-      else if (real - st.since > STALL_MS) {
+      else if (real - st.since > STALL_MS * 2 ** st.tries) {
         st.since = 0;
-        if (!cur.retried && ours && ct > 0) {
-          p.loadVideoById({ videoId: cur.id, startSeconds: Math.max(0, ct - 2) });
-          current.current = { ...cur, retried: true, loadedAt: real };
-        } else begin(p, cur.endsAt, cur);
+        const slotSec = (cur.endsAt - cur.slotStart) / 1000;
+        if (st.good >= slotSec - 3 || st.tries >= MAX_RETRIES) begin(p, cur.endsAt, cur);
+        else {
+          st.tries += 1;
+          p.loadVideoById({ videoId: cur.id, startSeconds: Math.max(0, st.good - 2) });
+          current.current = { ...cur, loadedAt: real };
+        }
       }
     };
 
@@ -501,6 +514,7 @@ export function useRadio(
   const tuneTo = useCallback(
     (id: string) => {
       setTunedHere(true);
+      waitUntilRef.current = 0; // (a station whose songs all failed shouldn't hold up the next)
       setWanted(id);
       try {
         // (a "coming soon" station is not remembered: next time she'd find no turn-on button)
