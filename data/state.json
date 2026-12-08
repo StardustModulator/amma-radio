@@ -2,204 +2,217 @@
   "version": 1,
   "epoch": 1767225600000,
   "stations": {
-    "bhakti": {
-      "cycleIndex": 29,
+    "mix": {
+      "cycleIndex": 11,
       "remaining": [
+        "ac6Vkk4D5Bw",
+        "ZC9TcVe48w0",
         "ufIdqIK1Tx4",
-        "t8MzXo9ZX4M"
+        "_IJeznovQAc",
+        "Hi7rfkw8UPc",
+        "Zz8dq1fV3Co",
+        "t8MzXo9ZX4M",
+        "3H4kyhj_ELk",
+        "7HdPLEWPqME",
+        "tGP_XQ1Fl0I",
+        "VL6_TMqCN7g",
+        "z7KZn7Szz8Y",
+        "g5U_g4W0gfU",
+        "wyqWDa21acg",
+        "bOejmlXxKnk",
+        "oDHDqY-nFBE",
+        "a6ZvJx2yTbc",
+        "mAV5seGJIYg",
+        "kF4pd2pb_so",
+        "NLtGwJcRX2E",
+        "u-cN0ICxRO4",
+        "SMiCyFyJ0sw",
+        "azp7g7ouwiY",
+        "MFfhIWAdU78"
       ],
       "aired": [
-        "NLtGwJcRX2E",
-        "azp7g7ouwiY",
-        "g5U_g4W0gfU",
-        "3iLjR62K4Z0",
-        "oDHDqY-nFBE",
-        "3H4kyhj_ELk",
+        "pMf_KJAT0mc",
+        "yFLyRXI2z2k",
         "gDRmOIyG6pk",
-        "z7KZn7Szz8Y",
+        "ZF0-TF7iN-0",
+        "d1MjIkkfY6I",
+        "A1wsiJhTQJI",
+        "7PgHI0Tzapc",
+        "3iLjR62K4Z0",
+        "7hd86YqRk8I",
+        "f9jkWFmt1FA",
+        "N4ACSVsMS6w",
+        "cs8WXW6t7SA",
+        "E1gB3u0YKyE",
+        "ggJIlUnC4dc",
+        "ehy6Ge-5XbA",
         "aTJAuYKoasA",
-        "wyqWDa21acg",
-        "tGP_XQ1Fl0I",
+        "UZL2Dl7DrB4",
+        "QXwso3nUAj4",
+        "0kzf3Cm7lDU",
+        "upRoDSqfnOs",
         "zimtKNF50e0",
-        "SMiCyFyJ0sw",
+        "Ycjc8tLUa74",
+        "4xLPeN4iF68",
+        "Hq6z8IM-18c",
+        "cOuMn21bQMs",
+        "KHYcQiL9OYY",
+        "ck325dM7XUw",
         "Ph8f5MwcEX0",
         "dMaBhNTFnBM",
-        "u-cN0ICxRO4",
-        "UZL2Dl7DrB4",
-        "7PgHI0Tzapc",
-        "ac6Vkk4D5Bw",
+        "vCDiwk2TNKA",
         "0lo9XJL_l7k",
-        "E1gB3u0YKyE",
+        "zzHzZfTPq5Y",
         "MBSRmUoXzw8",
-        "ZF0-TF7iN-0",
-        "cs8WXW6t7SA",
-        "ggJIlUnC4dc",
-        "7hd86YqRk8I",
-        "a6ZvJx2yTbc",
-        "bOejmlXxKnk",
         "nBoOHVcL9ik",
+        "5TaJQpBEdiQ"
+      ]
+    },
+    "bhakti": {
+      "cycleIndex": 15,
+      "remaining": [
         "_IJeznovQAc",
-        "0kzf3Cm7lDU",
+        "cs8WXW6t7SA",
         "Zz8dq1fV3Co",
-        "Ycjc8tLUa74",
-        "pMf_KJAT0mc"
+        "7PgHI0Tzapc",
+        "Ph8f5MwcEX0",
+        "z7KZn7Szz8Y",
+        "dMaBhNTFnBM",
+        "a6ZvJx2yTbc",
+        "tGP_XQ1Fl0I",
+        "3H4kyhj_ELk",
+        "ufIdqIK1Tx4",
+        "ggJIlUnC4dc",
+        "oDHDqY-nFBE",
+        "aTJAuYKoasA",
+        "zimtKNF50e0",
+        "ac6Vkk4D5Bw",
+        "pMf_KJAT0mc",
+        "nBoOHVcL9ik",
+        "E1gB3u0YKyE",
+        "SMiCyFyJ0sw",
+        "u-cN0ICxRO4",
+        "MBSRmUoXzw8",
+        "wyqWDa21acg",
+        "azp7g7ouwiY",
+        "ZF0-TF7iN-0"
       ],
-      "sig": "{\"kind\":\"song\",\"lang\":null,\"category\":\"bhakti\",\"channels\":null,\"order\":\"shuffle\"}"
+      "aired": [
+        "gDRmOIyG6pk",
+        "3iLjR62K4Z0",
+        "0lo9XJL_l7k",
+        "7hd86YqRk8I",
+        "bOejmlXxKnk",
+        "g5U_g4W0gfU",
+        "0kzf3Cm7lDU",
+        "t8MzXo9ZX4M",
+        "Ycjc8tLUa74",
+        "UZL2Dl7DrB4",
+        "NLtGwJcRX2E"
+      ]
     },
     "telugu": {
-      "cycleIndex": 140,
+      "cycleIndex": 129,
       "remaining": [
-        "7hd86YqRk8I",
-        "aTJAuYKoasA",
-        "MBSRmUoXzw8",
-        "SMiCyFyJ0sw",
-        "Hi7rfkw8UPc",
-        "oDHDqY-nFBE",
-        "7HdPLEWPqME",
-        "zimtKNF50e0",
-        "Ycjc8tLUa74",
-        "7PgHI0Tzapc",
+        "MFfhIWAdU78",
+        "ehy6Ge-5XbA",
         "QXwso3nUAj4",
         "zzHzZfTPq5Y",
-        "UZL2Dl7DrB4",
-        "Ph8f5MwcEX0",
-        "ZF0-TF7iN-0",
-        "u-cN0ICxRO4",
-        "g5U_g4W0gfU",
-        "Zz8dq1fV3Co",
-        "cs8WXW6t7SA",
-        "z7KZn7Szz8Y",
-        "0kzf3Cm7lDU"
+        "vCDiwk2TNKA",
+        "Hq6z8IM-18c"
       ],
       "aired": [
-        "tGP_XQ1Fl0I",
-        "ehy6Ge-5XbA",
-        "E1gB3u0YKyE",
-        "bOejmlXxKnk",
-        "pMf_KJAT0mc",
-        "0lo9XJL_l7k",
-        "nBoOHVcL9ik",
-        "vCDiwk2TNKA",
-        "_IJeznovQAc",
-        "3H4kyhj_ELk",
-        "ufIdqIK1Tx4",
-        "MFfhIWAdU78",
-        "a6ZvJx2yTbc",
-        "kF4pd2pb_so",
-        "ac6Vkk4D5Bw",
-        "t8MzXo9ZX4M",
-        "3iLjR62K4Z0",
-        "ggJIlUnC4dc",
-        "Hq6z8IM-18c",
-        "azp7g7ouwiY",
-        "NLtGwJcRX2E",
-        "gDRmOIyG6pk",
-        "dMaBhNTFnBM",
-        "wyqWDa21acg"
-      ],
-      "sig": "{\"kind\":\"song\",\"lang\":\"te\",\"category\":null,\"channels\":null,\"order\":\"shuffle\"}"
+        "7HdPLEWPqME",
+        "Hi7rfkw8UPc",
+        "kF4pd2pb_so"
+      ]
     },
     "hindi": {
-      "cycleIndex": 409,
+      "cycleIndex": 209,
       "remaining": [
-        "ck325dM7XUw",
+        "N4ACSVsMS6w",
         "KHYcQiL9OYY"
       ],
       "aired": [
-        "N4ACSVsMS6w",
-        "5TaJQpBEdiQ"
-      ],
-      "sig": "{\"kind\":\"song\",\"lang\":\"hi\",\"category\":null,\"channels\":null,\"order\":\"shuffle\"}"
+        "5TaJQpBEdiQ",
+        "ck325dM7XUw"
+      ]
     },
     "english": {
-      "cycleIndex": 271,
+      "cycleIndex": 138,
       "remaining": [
         "ZC9TcVe48w0"
       ],
       "aired": [
-        "cOuMn21bQMs",
-        "mAV5seGJIYg",
         "d1MjIkkfY6I",
         "f9jkWFmt1FA",
         "4xLPeN4iF68",
+        "mAV5seGJIYg",
+        "cOuMn21bQMs",
         "yFLyRXI2z2k"
-      ],
-      "sig": "{\"kind\":\"song\",\"lang\":\"en\",\"category\":null,\"channels\":null,\"order\":\"shuffle\"}"
+      ]
     },
     "spanish": {
-      "cycleIndex": 494,
+      "cycleIndex": 252,
       "remaining": [],
       "aired": [
         "VL6_TMqCN7g",
-        "A1wsiJhTQJI",
-        "upRoDSqfnOs"
-      ],
-      "sig": "{\"kind\":\"song\",\"lang\":\"es\",\"category\":null,\"channels\":null,\"order\":\"shuffle\"}"
+        "upRoDSqfnOs",
+        "A1wsiJhTQJI"
+      ]
     },
     "french": {
       "cycleIndex": 0,
       "remaining": [],
-      "aired": [],
-      "sig": "{\"kind\":\"song\",\"lang\":\"fr\",\"category\":null,\"channels\":null,\"order\":\"shuffle\"}"
+      "aired": []
     },
-    "stories-te": {
-      "cycleIndex": 41,
-      "remaining": [
-        "06AU69Kan8Y",
-        "gci0lCNK-Fg"
-      ],
+    "katha": {
+      "cycleIndex": 46,
+      "remaining": [],
       "aired": [
-        "_9bLusreLf8",
-        "-1M1gUFw9t4",
         "1HeGvfl3Tkc",
-        "3Iq1mf77wB8",
+        "UtAEGcj2LKo",
+        "GxelBisqT38",
+        "H5vo_UcL6Zo",
+        "lh09nT9gVnM",
+        "OgTi1aIdiTI",
+        "gci0lCNK-Fg",
+        "06AU69Kan8Y",
+        "csipprNkC2k",
+        "xr8vZEUcPyg",
+        "btS9oKk0yp0",
+        "Bg22P0HI288",
+        "RF3JDrCJMPM",
+        "-pubPtkc1eM",
+        "b8tev2uZw80",
+        "OHGjrldOmPQ",
+        "2RE3B7guhjg",
+        "MN1kzLthrW0",
+        "_9bLusreLf8",
+        "q8_O0GBsnXM",
+        "SfWIbbo7zqA",
+        "s0BM5qnSuog",
+        "kMwQAKmoNdQ",
         "A9ba8B8KTX0",
         "goQJfvEXtkI",
-        "GxelBisqT38",
-        "kMwQAKmoNdQ",
-        "lh09nT9gVnM",
-        "q8_O0GBsnXM",
-        "s0BM5qnSuog",
-        "SfWIbbo7zqA",
-        "UtAEGcj2LKo",
+        "3Iq1mf77wB8",
+        "-1M1gUFw9t4",
         "cTaI_nwzXKQ",
         "DgPYbeVHzHc",
         "49PrnTgp9RA",
         "MHPjWz3QRtU",
+        "FbDXXz_wuPc",
         "-RY0BB15oTc",
         "ORm7A4JFf2A",
+        "sfSp8kSWnM4",
+        "QpXE9sojAds",
         "d3bSQSSLDsA",
         "jzjAz_P2pHU",
         "KXoX325bbu4",
         "d3U0rkdJalE",
         "6vuZCfiGtVE",
         "mq18sEi9Ygc"
-      ],
-      "sig": "{\"kind\":\"katha\",\"lang\":\"te\",\"category\":null,\"channels\":null,\"order\":\"oldest-first\"}"
-    },
-    "stories-hi": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": [],
-      "sig": "{\"kind\":\"katha\",\"lang\":\"hi\",\"category\":null,\"channels\":null,\"order\":\"oldest-first\"}"
-    },
-    "stories-en": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": [],
-      "sig": "{\"kind\":\"katha\",\"lang\":\"en\",\"category\":null,\"channels\":null,\"order\":\"oldest-first\"}"
-    },
-    "stories-es": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": [],
-      "sig": "{\"kind\":\"katha\",\"lang\":\"es\",\"category\":null,\"channels\":null,\"order\":\"oldest-first\"}"
-    },
-    "stories-fr": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": [],
-      "sig": "{\"kind\":\"katha\",\"lang\":\"fr\",\"category\":null,\"channels\":null,\"order\":\"oldest-first\"}"
+      ]
     }
   }
 }

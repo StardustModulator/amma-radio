@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T03:42:58.493Z",
+  "generatedAt": "2026-12-08T04:32:14.230Z",
   "channels": [
     {
       "id": "UC6ygpyydpFHCJK_KiXRUVNQ",
@@ -7,10 +7,10 @@
         "en": "Aria Amruth Songs",
         "te": "ఆరియా అమృత్ పాటలు"
       },
-      "source": "ytdlp",
-      "lastListedAt": "2026-12-08T03:42:58.493Z",
+      "source": "api",
+      "lastListedAt": "2026-12-08T04:32:14.230Z",
       "listed": 61,
-      "onAir": 58,
+      "onAir": 60,
       "skipped": [
         {
           "id": "7IwaQjlGUO0",
@@ -31,8 +31,8 @@
         "en": "Aria Amruth English Songs",
         "te": "ఆరియా అమృత్ ఇంగ్లీష్ పాటలు"
       },
-      "source": "ytdlp",
-      "lastListedAt": "2026-12-08T03:42:58.493Z",
+      "source": "api",
+      "lastListedAt": "2026-12-08T04:32:14.230Z",
       "listed": 5,
       "onAir": 5,
       "skipped": [],
@@ -49,108 +49,29 @@
         "en": "Aria Amruth Telugu Stories",
         "te": "ఆరియా అమృత్ తెలుగు కథలు"
       },
-      "source": "ytdlp",
-      "lastListedAt": "2026-12-08T03:42:58.493Z",
+      "source": "api",
+      "lastListedAt": "2026-12-08T04:32:14.230Z",
       "listed": 36,
-      "onAir": 23,
+      "onAir": 36,
       "skipped": [],
       "newest": {
-        "id": "06AU69Kan8Y",
-        "title": "comedy track 2",
-        "publishedAt": "2026-11-22T02:22:48.169Z",
+        "id": "mq18sEi9Ygc",
+        "title": "అగాధం లోకి",
+        "publishedAt": "2026-08-23T15:32:44.000Z",
         "onAir": true
       }
     }
   ],
   "stations": {
+    "mix": 59,
     "bhakti": 36,
-    "telugu": 45,
+    "telugu": 9,
     "hindi": 4,
     "english": 7,
     "spanish": 3,
     "french": 0,
-    "stories-te": 27,
-    "stories-hi": 0,
-    "stories-en": 0,
-    "stories-es": 0,
-    "stories-fr": 0
+    "katha": 42
   },
-  "pending": {
-    "OgTi1aIdiTI": {
-      "title": "sriramakadha 6 #ramayana",
-      "channelId": "UC6ygpyydpFHCJK_KiXRUVNQ",
-      "since": "2026-12-08T03:35:23.943Z"
-    },
-    "H5vo_UcL6Zo": {
-      "title": "sri rama kadha 4",
-      "channelId": "UC6ygpyydpFHCJK_KiXRUVNQ",
-      "since": "2026-12-08T03:35:23.943Z"
-    },
-    "QpXE9sojAds": {
-      "title": "ఏదో అనుకున్నాఇలా అయిందేమిటి",
-      "channelId": "UCRVSCAEXnJsDOn3yPQo3gPA",
-      "since": "2026-12-08T03:35:23.943Z"
-    },
-    "sfSp8kSWnM4": {
-      "title": "ఏది అడిగినా తప్పేనా",
-      "channelId": "UCRVSCAEXnJsDOn3yPQo3gPA",
-      "since": "2026-12-08T03:35:23.943Z"
-    },
-    "FbDXXz_wuPc": {
-      "title": "ఐడియా",
-      "channelId": "UCRVSCAEXnJsDOn3yPQo3gPA",
-      "since": "2026-12-08T03:35:23.943Z"
-    },
-    "MN1kzLthrW0": {
-      "title": "ఇంటింటి రామాయణం",
-      "channelId": "UCRVSCAEXnJsDOn3yPQo3gPA",
-      "since": "2026-12-08T03:35:23.943Z"
-    },
-    "2RE3B7guhjg": {
-      "title": "వంక పెడితే   వాతే",
-      "channelId": "UCRVSCAEXnJsDOn3yPQo3gPA",
-      "since": "2026-12-08T03:35:23.943Z"
-    },
-    "OHGjrldOmPQ": {
-      "title": "ప్యాకెట్ food",
-      "channelId": "UCRVSCAEXnJsDOn3yPQo3gPA",
-      "since": "2026-12-08T03:35:23.943Z"
-    },
-    "b8tev2uZw80": {
-      "title": "ఆరిపోయిన ఆక్రోశం",
-      "channelId": "UCRVSCAEXnJsDOn3yPQo3gPA",
-      "since": "2026-12-08T03:35:23.943Z"
-    },
-    "-pubPtkc1eM": {
-      "title": "భలే ఐడియా",
-      "channelId": "UCRVSCAEXnJsDOn3yPQo3gPA",
-      "since": "2026-12-08T03:35:23.943Z"
-    },
-    "RF3JDrCJMPM": {
-      "title": "బంగారం మొక్క నుండి  వస్తుందా",
-      "channelId": "UCRVSCAEXnJsDOn3yPQo3gPA",
-      "since": "2026-12-08T03:35:23.943Z"
-    },
-    "Bg22P0HI288": {
-      "title": "110 ఏళ్ల సరి",
-      "channelId": "UCRVSCAEXnJsDOn3yPQo3gPA",
-      "since": "2026-12-08T03:35:23.943Z"
-    },
-    "btS9oKk0yp0": {
-      "title": "భార్యా       మజాకా",
-      "channelId": "UCRVSCAEXnJsDOn3yPQo3gPA",
-      "since": "2026-12-08T03:35:23.943Z"
-    },
-    "xr8vZEUcPyg": {
-      "title": "చీర కొంటే వెండి స్పూన్ ఫ్రీ",
-      "channelId": "UCRVSCAEXnJsDOn3yPQo3gPA",
-      "since": "2026-12-08T03:35:23.943Z"
-    },
-    "csipprNkC2k": {
-      "title": "food comedy \"నాకు చెప్పకుండా చేస్తే ఊరుకుంటానా\"",
-      "channelId": "UCRVSCAEXnJsDOn3yPQo3gPA",
-      "since": "2026-12-08T03:35:23.943Z"
-    }
-  },
+  "pending": {},
   "alerts": []
 }
