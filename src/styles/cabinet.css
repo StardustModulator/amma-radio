@@ -18,8 +18,9 @@ button {
   color: inherit;
 }
 :focus-visible {
-  outline: none;
-  box-shadow: var(--focus);
+  /* an outline: keys and tabs draw their own box-shadow, which would hide a shadow ring */
+  outline: 3px solid var(--brass-light);
+  outline-offset: 2px;
 }
 a {
   color: var(--brass-light);
@@ -105,18 +106,34 @@ a {
   flex-direction: column;
   line-height: 1.15;
 }
-.nameplate__te {
-  font-family: var(--font-te-display);
-  font-size: clamp(1.35rem, 5vw, 2.1rem);
+.nameplate__name {
+  /* written exactly as "Amma FM": no capitals transform, no small caps */
+  font-family: var(--font-deco);
+  font-size: clamp(1.7rem, 7vw, 2.3rem);
   font-weight: 400;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  font-variant: normal;
+  line-height: 1.1;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
 }
-.nameplate__en {
-  font-family: var(--font-deco);
-  font-size: clamp(0.8rem, 2.6vw, 1rem);
-  letter-spacing: 0.18em;
-  font-variant: small-caps;
+.nameplate__tagline {
+  font-family: var(--font-te-display);
+  font-size: clamp(0.92rem, 3.6vw, 1.12rem);
   font-weight: 400;
+  letter-spacing: 0;
+  opacity: 0.9;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* ON AIR lamp */
@@ -169,14 +186,6 @@ a {
     inset 0 2px 4px rgba(255, 255, 255, 0.7),
     inset 0 -3px 8px rgba(0, 0, 0, 0.25);
   color: var(--ink);
-}
-@media (min-width: 900px) {
-  .cabinet__face {
-    grid-template-columns: 320px minmax(0, 1fr);
-  }
-  .cabinet__right {
-    order: -1;
-  }
 }
 
 /* ----------------------------------------------------------------- dial */
@@ -285,18 +294,19 @@ a {
   font-size: 0.66rem;
 }
 .dial__station span {
-  font-weight: 700;
-}
-.dial__station--stories span {
-  color: #5a1f12;
+  font-size: 0.95rem;
+  line-height: 1.25;
 }
 .dial__station--empty {
-  opacity: 0.45;
+  opacity: 0.4;
+  filter: grayscale(0.7);
 }
 .dial__station--active {
+  z-index: 1;
   background: rgba(43, 29, 18, 0.82);
   color: var(--amber-1);
   opacity: 1;
+  filter: none;
 }
 @media (max-width: 560px) {
   .dial__station b {
@@ -304,7 +314,52 @@ a {
   }
   .dial__station {
     justify-content: center;
+    min-width: 22px;
+    padding: 3px 2px 2px;
   }
+  .dial__station span {
+    font-size: 0.8rem;
+  }
+}
+/* the two halves of the scale, printed above the ticks: ── పాటలు ──   ── కథలు ── */
+.dial__regions {
+  position: absolute;
+  left: 3.33%;
+  right: 3.33%;
+  top: 0;
+  height: 14px;
+  pointer-events: none;
+}
+.dial__region {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 14px;
+  font-family: var(--font-ui);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(43, 29, 18, 0.78);
+}
+.dial__region:lang(te) {
+  font-family: var(--font-te);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.dial__region::before,
+.dial__region::after {
+  content: '';
+  flex: 1;
+  min-width: 6px;
+  border-top: 1.5px solid rgba(43, 29, 18, 0.4);
+}
+.dial__region i {
+  font-style: normal;
+  white-space: nowrap;
 }
 .dial__head {
   display: grid;
@@ -470,7 +525,7 @@ a {
 
 /* ----------------------------------------------------------------- the screen: video + now playing */
 .screen {
-  margin-top: 14px;
+  min-width: 0;
   border-radius: 20px;
   padding: 10px;
   background:
@@ -758,15 +813,22 @@ a {
   margin: 0 auto;
 }
 
-/* ----------------------------------------------------------------- right column */
-.cabinet__left,
-.cabinet__right {
-  min-width: 0;
-}
-.cabinet__right {
+/* ----------------------------------------------------------------- speaker: grille, VU, knobs */
+.speaker {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+}
+.speaker__meters {
+  display: grid;
+  gap: 10px;
+  align-items: center;
+}
+@media (min-width: 640px) {
+  .speaker__meters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
 }
 .grille {
   position: relative;
@@ -775,13 +837,6 @@ a {
   overflow: hidden;
   border: 4px solid var(--walnut-700);
   box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.6);
-}
-@media (min-width: 900px) {
-  .grille {
-    flex: 1;
-    height: auto;
-    min-height: 220px;
-  }
 }
 .grille__cloth {
   position: absolute;
@@ -811,11 +866,6 @@ a {
   width: 100%;
   max-width: 210px;
   margin: 0 auto;
-}
-@media (min-width: 900px) {
-  .vu__svg {
-    max-width: 260px;
-  }
 }
 .vu__face {
   fill: var(--bakelite);
@@ -1112,6 +1162,12 @@ a {
   color: var(--bakelite);
   text-align: center;
 }
+/* a mouse + keyboard computer: no phone tip, a keyboard tip instead */
+@media (hover: hover) and (pointer: fine) {
+  .mobile-note {
+    display: none;
+  }
+}
 
 /* about dialog */
 .about {
@@ -1160,23 +1216,110 @@ a {
 }
 
 /* ----------------------------------------------------------------- station keys */
+.stations {
+  min-width: 0;
+}
+/* band tabs: Songs · Stories (the band switch of an old set) */
+.bandkeys {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bands {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 16px;
+  background: rgba(43, 29, 18, 0.1);
+  box-shadow: inset 0 1px 3px rgba(43, 29, 18, 0.25);
+}
+.band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
+}
+.band:hover:not(.band--open) {
+  background: rgba(255, 255, 255, 0.4);
+}
+.band--open {
+  background: linear-gradient(180deg, #4a2c1a, var(--walnut-900));
+  color: var(--amber-1);
+  box-shadow:
+    0 2px 0 #1b0f07,
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.band__icon {
+  font-size: 1.1rem;
+}
+.band__main {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.band__main[lang='te'] {
+  font-family: var(--font-te-display);
+  font-size: 1.12rem;
+  font-weight: 400;
+}
+.band__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.74rem;
+  opacity: 0.75;
+}
+.band__sub[lang='te'] {
+  font-family: var(--font-te);
+  font-size: 0.82rem;
+}
+/* lit on the tab whose station is playing, even when the other list is open */
+.band__lamp {
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.band__lamp--on {
+  background: #ff4d1a;
+  box-shadow: 0 0 8px 2px rgba(255, 77, 26, 0.7);
+}
 .keys {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 14px;
 }
-/* two keys a row on phones and beside the speaker on wide screens; three on tablets */
+/* two keys a row on phones, three on tablets, one list on desktop (see the desktop section) */
 @media (min-width: 640px) and (max-width: 899px) {
   .keys {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (max-width: 639px), (min-width: 900px) {
+@media (max-width: 639px) {
   /* an odd last key fills the row */
   .key:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
+}
+.key__freq,
+.keyhint {
+  display: none;
 }
 .key {
   position: relative;
@@ -1274,6 +1417,24 @@ a {
   font-family: var(--font-te);
   font-size: 0.8rem;
 }
+/* nothing uploaded yet: a quieter key that says "coming soon" */
+.key--soon:not(.key--down) {
+  background: linear-gradient(180deg, #f7f0e2, #ece0c6);
+  box-shadow:
+    0 2px 0 #cbb994,
+    inset 0 1px 0 #fff;
+}
+.key--soon:not(.key--down) .key__icon {
+  filter: grayscale(0.8);
+  opacity: 0.6;
+}
+.key--soon:not(.key--down) .key__main {
+  opacity: 0.65;
+}
+.key__sub--soon {
+  font-style: italic;
+  color: #8a5530;
+}
 
 .plate-btn {
   min-height: 44px;
@@ -1351,4 +1512,290 @@ a {
 }
 .statuspage summary {
   cursor: pointer;
+}
+
+/* ================================================================= desktop (≥ 900 px wide)
+   One header row; a wide dial; the picture + song beside the station list; the speaker panel
+   underneath. On a laptop everything you use is on screen at once, with room to breathe. */
+@media (min-width: 900px) {
+  .room {
+    display: grid;
+    align-content: center;
+    padding: 20px 24px 36px;
+  }
+  .cabinet {
+    max-width: 1240px;
+    padding: 14px 16px 16px;
+  }
+
+  /* header: [POWER]   [ nameplate ]   [ON AIR] */
+  .cabinet__top {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr) 210px;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #3a2416, var(--walnut-900));
+    box-shadow:
+      inset 0 2px 4px rgba(0, 0, 0, 0.6),
+      0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+  .cabinet__rail {
+    display: contents;
+  }
+  .cabinet__top .power {
+    grid-area: 1 / 1;
+    justify-self: start;
+  }
+  .nameplate {
+    grid-area: 1 / 2;
+    padding: 6px 18px;
+  }
+  .cabinet__top .lamp {
+    grid-area: 1 / 3;
+    justify-self: end;
+    padding-right: 6px;
+  }
+  .nameplate h1 {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    column-gap: 20px;
+  }
+  .nameplate__name {
+    font-size: 2.1rem;
+  }
+  .nameplate__tagline {
+    font-size: 1.15rem;
+  }
+  .power:hover {
+    filter: brightness(1.12);
+  }
+
+  /* the face */
+  .cabinet__face {
+    grid-template-columns: minmax(0, 1fr) 250px;
+    grid-template-areas:
+      'dial dial'
+      'screen stations'
+      'speaker stations';
+    align-items: start;
+    gap: 14px 16px;
+    padding: 14px;
+  }
+  .dial {
+    grid-area: dial;
+  }
+  .screen {
+    grid-area: screen;
+    align-self: stretch;
+  }
+  .stations {
+    grid-area: stations;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  .speaker {
+    grid-area: speaker;
+  }
+
+  /* dial: the readout sits beside the scale, one slim band */
+  .dial {
+    display: grid;
+    grid-template-columns: minmax(230px, 280px) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 18px;
+    padding: 10px 14px;
+  }
+  .dial__head {
+    margin-bottom: 0;
+    grid-template-columns: 42px minmax(0, 1fr) 42px;
+  }
+  .dial__readout {
+    padding: 8px 6px;
+  }
+  .dial__sub {
+    display: block;
+    flex-basis: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    opacity: 0.7;
+    text-shadow: none;
+  }
+  .dial__step:hover {
+    filter: brightness(1.25);
+  }
+  .dial__station:hover:not(.dial__station--active) {
+    background: rgba(43, 29, 18, 0.12);
+  }
+
+  /* picture window: 16:9 on computers; never taller than the window leaves room for */
+  .picture__glass {
+    aspect-ratio: 16 / 9;
+    min-height: 200px;
+  }
+  .screen:not(.screen--tv) .picture__glass {
+    width: max(356px, min(100%, calc((100vh - 500px) * 16 / 9)));
+    margin: 0 auto;
+  }
+  .screen__info {
+    min-height: 0;
+  }
+
+  /* station list: one key per row, frequency on the right */
+  .keys {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .key {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'icon main freq'
+      'icon sub freq';
+    min-height: 54px;
+    padding: 6px 26px 6px 9px;
+  }
+  .key__lamp {
+    top: 50%;
+    right: 11px;
+    margin-top: -3.5px;
+  }
+  .key__main {
+    grid-area: main;
+  }
+  .key__sub {
+    grid-area: sub;
+  }
+  .key__icon {
+    grid-area: icon;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 1.15rem;
+  }
+  .key__freq {
+    display: block;
+    grid-area: freq;
+    padding-left: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+  .key--down .key__freq {
+    color: #3a1a05;
+  }
+  .key:hover:not(.key--down) {
+    transform: translateY(-1px);
+  }
+  /* the station column is narrow: the tabs show one language */
+  .band__sub {
+    display: none;
+  }
+  .keyhint {
+    margin: auto 4px 0;
+    padding-top: 12px;
+    font-family: var(--font-ui);
+    font-size: 0.74rem;
+    line-height: 1.45;
+    color: var(--ink-soft);
+  }
+
+  /* speaker panel: wide cloth grille, then the VU meter and the two knobs */
+  .speaker {
+    flex-direction: row;
+    align-items: center;
+    align-self: center;
+    gap: 16px;
+  }
+  .grille {
+    flex: 1;
+    height: 112px;
+  }
+  .speaker__meters {
+    display: flex;
+    flex: none;
+    gap: 14px;
+  }
+  .speaker .vu {
+    width: 170px;
+  }
+  .controls {
+    gap: 10px;
+  }
+
+  /* footer: one row: language · her channels · about / status */
+  .cabinet__foot {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 10px 12px;
+  }
+  .foot__row {
+    display: contents;
+  }
+  .channels {
+    order: 1;
+    flex: 1;
+    justify-content: center;
+  }
+  .foot__links {
+    order: 2;
+  }
+}
+
+/* wide screens: the song sits beside the picture instead of under it */
+@media (min-width: 1100px) {
+  .cabinet__face {
+    grid-template-columns: minmax(0, 1fr) 270px;
+  }
+  .screen:not(.screen--tv) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(250px, 1fr);
+    align-items: center;
+    gap: 18px;
+    padding: 12px;
+  }
+  .screen:not(.screen--tv) .picture__glass {
+    width: 100%;
+  }
+  .screen:not(.screen--tv) .screen__info {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    padding: 2px 4px 2px 0;
+  }
+  .screen:not(.screen--tv) .screen__info > [aria-live] {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .nowcard__title {
+    font-size: 1.45rem;
+  }
+}
+
+/* big monitors: a bigger set */
+@media (min-width: 1600px) {
+  .cabinet {
+    max-width: 1400px;
+  }
+  .cabinet__face {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+}
+
+/* keyboard tip only where there is a keyboard and room for it */
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  .stations .keyhint {
+    display: block;
+  }
 }

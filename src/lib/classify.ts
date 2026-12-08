@@ -19,10 +19,10 @@ const DEVANAGARI = /[ऀ-ॿ]/;
 
 // Explicit language words ("... Hindi Song", "telugu song", "traducida al español").
 const LANG_WORDS: [LangCode, RegExp][] = [
-  ['hi', /\bhindi\b|हिन्दी|हिंदी/],
+  ['hi', /\bhindi\b|हिन्दी|हिंदी|\bkahaa?n(i|iya|iyan|iyaan)\b/],
   ['te', /\btelugu\b|తెలుగు/],
-  ['es', /\bspanish\b|español|\bespanol\b|\bcanci[oó]n\b/],
-  ['fr', /\bfrench\b|\bfran[cç]ais(e)?\b|\bchanson\b/],
+  ['es', /\bspanish\b|español|\bespanol\b|\bcanci[oó]n\b|\bcuentos?\b/],
+  ['fr', /\bfrench\b|\bfran[cç]ais(e)?\b|\bchanson\b|\bhistoire\b|\bcontes?\b/],
   ['en', /\benglish\b/],
 ];
 
@@ -39,6 +39,12 @@ const ENGLISH_WORDS = new Set(
 export interface LangClue {
   lang: LangCode;
   why: string;
+  /**
+   * A guess, not a statement: a title made of English words. Good enough for songs, but her
+   * Telugu comedy skits often have English titles ("clever boy", "old is gold"), so stories
+   * ignore it and need the language written out (or a script) instead.
+   */
+  weak?: boolean;
 }
 
 /** Every language clue in a piece of text, strongest first. */
@@ -56,7 +62,7 @@ export function languageClues(text: string): LangClue[] {
     .split(/\s+/)
     .filter(Boolean);
   if (words.length >= 2 && words.every((w) => ENGLISH_WORDS.has(w))) {
-    out.push({ lang: 'en', why: 'all-English words' });
+    out.push({ lang: 'en', why: 'all-English words', weak: true });
   }
   return out;
 }
@@ -139,6 +145,27 @@ export function isSerialEpisode(title: string): boolean {
   return EPISODE.test(t) || (STORY_WORDS.test(t) && /\d/.test(t.replace(/#\S+/g, '')));
 }
 
+// A one-off story or comedy skit uploaded to a song channel ("The Clever Crow | English Story",
+// "हिंदी कहानी", "cuento para niños"), in any of her languages. A title that also says "song"
+// stays a song ("Love Story song").
+const STORY_KIND = new RegExp(
+  '\\bstor(y|ies)\\b|\\bkatha(lu)?\\b|\\bkadha(lu)?\\b|\\bkahaa?n(i|iya|iyan|iyaan)\\b|' +
+    '\\bcuentos?\\b|\\bhistoire\\b|\\bcontes?\\b|\\bcomedy\\b|\\bcomedia\\b|\\bcom[eé]die\\b|\\bskits?\\b|' +
+    'కథ|కధ|కామెడీ|कथा|कहानी|हास्य',
+);
+const SONG_WORDS = new RegExp(
+  '\\bsongs?\\b|\\blyrics?\\b|\\bmelod(y|ies)\\b|\\bmusic(al)?\\b|\\bbhajans?\\b|\\brap\\b|' +
+    '\\bpaata(lu)?\\b|\\bpatalu\\b|\\bgeetham\\b|\\bcanci[oó]n(es)?\\b|\\bchansons?\\b|' +
+    'పాట|గీతం|భజన|సాంగ్|गीत|गाना|भजन|सॉन्ग',
+);
+export const saysSong = (text: string): boolean => SONG_WORDS.test(text.toLowerCase());
+
+/** Does this text call the video a story (and not a song)? */
+export function looksLikeStory(text: string): boolean {
+  const t = text.toLowerCase();
+  return STORY_KIND.test(t) && !SONG_WORDS.test(t);
+}
+
 // ------------------------------------------------------------------ classify
 
 export interface ClassifyInput {
@@ -180,15 +207,25 @@ export function classifyVideo(v: ClassifyInput, ctx: ClassifyContext): Classific
   } else if (serial) {
     kind = 'katha';
     why.push('kind: serial episode');
+  } else if (looksLikeStory(v.title) && !saysSong(firstLine(v.desc))) {
+    kind = 'katha';
+    why.push('kind: title says story');
+  } else if (!saysSong(v.title) && looksLikeStory(firstLine(v.desc))) {
+    kind = 'katha';
+    why.push('kind: description says story');
   } else {
     kind = 'song';
     why.push('kind: song');
   }
 
   // language
-  const allowed = (l: LangCode) => !channel?.languages || channel.languages.includes(l);
-  const titleClue = languageClues(v.title).find((c) => allowed(c.lang));
-  const descClue = languageClues(v.desc ?? '').find((c) => allowed(c.lang));
+  const usable = (c: LangClue) =>
+    (!channel?.languages || channel.languages.includes(c.lang)) && !(kind === 'katha' && c.weak);
+  const titleClue = languageClues(v.title).find(usable);
+  // (Her story descriptions all end "… Telugu."; a language written for a story must win.)
+  const descClue = languageClues(v.desc ?? '').find(
+    (c) => usable(c) && !(kind === 'katha' && c.lang === 'te'),
+  );
   let lang: LangCode;
   if (ov?.language) {
     lang = ov.language;

@@ -1,37 +1,69 @@
-# 📻 Amruthadhara Radio · అమృతధార రేడియో
+# 📻 Amma FM · అమ్మ తీయని కథలు & మృదు మధుర పాటలు
 
-_Songs from Amma's heart, a never-ending stream · అమ్మ మనసు పాటలు, ఆగని అమృతధార_
+_Amma's sweet stories & gentle, melodious songs_
 
-A 1950s valve-radio web app that plays Amma's YouTube songs **like real radio**: every listener hears the
-same song at the same second, it plays forever, and **everything she uploads joins by itself**: videos and
-Shorts, on all of her channels. Nobody lists songs anywhere. No servers, no database, no cost: GitHub
-Actions + GitHub Pages.
+A 1950s valve-radio web app that plays Amma's YouTube songs and stories **like a radio programme**: pick a
+language, press POWER, and everything she has made in that language plays one after another, **each from
+its very first note**, round and round forever. **Everything she uploads joins by itself**: videos and
+Shorts, on all of her channels. Works on phones and computers (keyboard: ← → change station, 1–6 pick from
+the open list, Space turns it on/off). Nobody lists songs anywhere. No servers, no database, no cost:
+GitHub Actions + GitHub Pages.
 
 **Live:** https://stardustmodulator.github.io/amma-radio/ · **Health:** [`#status`](https://stardustmodulator.github.io/amma-radio/#status)
 
-![screenshot](docs/screenshot.png)
+| Computer                                 | Phone                         |
+| ---------------------------------------- | ----------------------------- |
+| ![computer](docs/screenshot-desktop.jpg) | ![phone](docs/screenshot.png) |
 
 ---
 
 ## 📻 The stations
 
-One big ivory key per station; the dial, the ◀ ▶ buttons, the TUNING knob and the ← → keys all tune too.
-A station appears on the radio as soon as it has something to play (French stays hidden until her first
-French song).
+Two lists, like the band switch of an old valve set: **పాటలు · Songs** and **కథలు · Stories**, with one
+big ivory key per language. **Whichever language you press, everything in that language plays** (all
+its songs, or all its stories) and then repeats, forever. The dial (songs on the left half, stories on
+the right), the ◀ ▶ buttons, the TUNING knob and the ← → keys all tune too.
 
-| MHz   | Station                          | Plays                                                                                    |
-| ----- | -------------------------------- | ---------------------------------------------------------------------------------------- |
-| 88.6  | 🌅 అమ్మ పాటలు · Amma Mix (default) | every song, all languages                                                                |
-| 91.2  | 🙏 భక్తి పాటలు · Bhakti             | devotional songs, any language                                                           |
-| 93.8  | 🎵 తెలుగు పాటలు · Telugu Songs     | Telugu songs that are not bhakti                                                         |
-| 96.4  | 🪔 హిందీ పాటలు · Hindi Songs        | Hindi songs                                                                              |
-| 99.0  | 🎶 ఇంగ్లీష్ పాటలు · English Songs    | English songs                                                                            |
-| 101.6 | 💃 స్పానిష్ పాటలు · Spanish Songs     | Spanish songs                                                                            |
-| 104.2 | 🥐 ఫ్రెంచ్ పాటలు · French Songs      | French songs                                                                             |
-| 106.8 | 📖 కథలు · Katha                  | her stories and comedy channel + serials such as _Sri Rama Kadha 1, 2, 3…_, oldest first |
+| MHz  | Songs · పాటలు                  | Plays                                                 |
+| ---- | ----------------------------- | ----------------------------------------------------- |
+| 88.6 | 🙏 భక్తి పాటలు · Bhakti Songs    | every devotional song, any language (default station) |
+| 90.2 | 🎵 తెలుగు పాటలు · Telugu Songs  | every Telugu song, bhakti ones included               |
+| 91.8 | 🪔 హిందీ పాటలు · Hindi Songs     | every Hindi song                                      |
+| 93.4 | 🎶 ఇంగ్లీష్ పాటలు · English Songs | every English song                                    |
+| 95.0 | 💃 స్పానిష్ పాటలు · Spanish Songs  | every Spanish song                                    |
+| 96.6 | 🥐 ఫ్రెంచ్ పాటలు · French Songs   | every French song                                     |
 
-A link can open a station directly: `…/amma-radio/?station=bhakti` (ids: `mix bhakti telugu hindi english
-spanish french katha`). The radio also remembers the last station on each phone.
+| MHz   | Stories · కథలు                  | Plays                                                                  |
+| ----- | ------------------------------- | ---------------------------------------------------------------------- |
+| 99.4  | 📖 తెలుగు కథలు · Telugu Stories  | every Telugu story, comedy skit and serial (_Sri Rama Kadha 1, 2, 3…_) |
+| 101.0 | 🏮 హిందీ కథలు · Hindi Stories     | every Hindi story                                                      |
+| 102.6 | 📚 ఇంగ్లీష్ కథలు · English Stories | every English story                                                    |
+| 104.2 | 🌵 స్పానిష్ కథలు · Spanish Stories  | every Spanish story                                                    |
+| 105.8 | 🗼 ఫ్రెంచ్ కథలు · French Stories   | every French story                                                     |
+
+Songs play in a shuffled order that changes each time round; stories play **oldest first**, so serial
+episodes stay in sequence. A language with nothing in it yet is a dimmed **త్వరలో · Coming soon** key; it
+starts playing by itself on the next hourly run after her first upload in that language.
+
+A link can open a station directly: `…/amma-radio/?station=telugu` (ids: `bhakti telugu hindi english
+spanish french stories-te stories-hi stories-en stories-es stories-fr`; old links with `mix` open Bhakti
+and `katha` opens Telugu Stories). The radio also remembers the last station on each phone.
+
+### Telling the radio what language a story is in
+
+Everything on the stories channel is a story. A story is **Telugu unless its title or description says
+otherwise**, because her Telugu skits often have English titles. For another language, write the language in
+the title, or at the start of the description (only its first few lines are read):
+
+| Language | Write (any one)                             |
+| -------- | ------------------------------------------- |
+| Hindi    | `Hindi`, `हिंदी`, or the title in Devanagari |
+| English  | `English`                                   |
+| Spanish  | `Spanish`, `español`                        |
+| French   | `French`, `français`                        |
+
+A story uploaded to one of the song channels is found by its title: _story, katha, kadha, kahani, comedy,
+skit, cuento, histoire, conte, కథ, कहानी…_ (unless the title also says _song_, _paata_, _bhajan_…).
 
 Stations live in [`config/stations.json`](config/stations.json) → `stations`. Each one says what it
 `match`es (`kind`: song/katha, `lang`: te/hi/en/es/fr, `category`: bhakti/general, optional `channels`),
@@ -46,15 +78,17 @@ Every hour (GitHub runs it a little irregularly) the **Radio — refresh, build 
 2. decides whether it can play:
    - **Shorts of 60 s or more are songs** and play. Shorter Shorts are teasers/greetings and are skipped
      (on the stories channel every comedy skit plays; that channel has its own `rules`).
-   - Numbered serial episodes (_sri rama kadha 3_, _part 2_, _భాగం 4_) always play, on Katha.
+   - Numbered serial episodes (_sri rama kadha 3_, _part 2_, _భాగం 4_) always play, as stories.
    - Private, unembeddable, live/premiere and over-an-hour videos wait or are skipped.
    - If YouTube won't say whether a short video is a Short, it is **not** dropped: it waits and is retried
      every run (and shows on the status page).
 3. sorts it, from its title first and its description second:
-   - **song or katha**: the stories channel is katha; numbered serials are katha; everything else is a song;
+   - **song or story**: everything on the stories channel is a story; numbered serials and titles that say
+     _story / katha / comedy / skit / cuento…_ are stories; everything else is a song;
    - **language**: Telugu/Devanagari script, words like _Hindi song_ / _español_ / _chanson_, all-English
-     titles; otherwise the channel's default (Telugu for the songs channel, English for the English channel,
-     which only ever produces English/Spanish/French);
+     titles (for songs only: stories need the language written, see above); otherwise the channel's
+     default (Telugu for the songs and stories channels, English for the English channel, which only ever
+     produces English/Spanish/French);
    - **bhakti**: deity names in Telugu, Devanagari or her romanised spellings (_శివ, లలిత, బాలా త్రిపుర,
      narayana, ayyappa, Srikrishnasong…_) or devotional words (_భక్తి, హారతి, శరణు, om namah…_) in the
      title or the first line of the description (she writes e.g. _"Sri Bala Tripura Sundari Devi Bhakthi
@@ -66,7 +100,8 @@ Every hour (GitHub runs it a little irregularly) the **Radio — refresh, build 
    itself when things are fine again.
 
 Every run re-checks everything, so changing a rule in `config/stations.json` re-sorts old uploads too, and
-if she renames a video it is re-sorted on the next run.
+if she renames a video it is re-sorted on the next run. When a station's definition changes (what it
+`match`es, its order), its programme is re-planned from scratch after the 10 minutes already on air.
 
 ### Got one wrong?
 
@@ -108,7 +143,7 @@ re-crawl). Something outside GitHub can also trigger it: `POST /repos/{owner}/{r
 
 ## 🎙️ Later: Amma's own voice
 
-The design leaves room for a station ID in her voice ("You're listening to Amruthadhara Radio…") played
+The design leaves room for a station ID in her voice ("You're listening to Amma FM…") played
 between songs. It isn't built yet: when she records one, it gets added as a short jingle slot in the
 schedule.
 
@@ -128,20 +163,29 @@ schedule.
 
 ---
 
-## How the sync works
+## How the schedule and playback work
 
 ```
 time ─────────────────────────────────────────────────────────────────────▶
        │ song A (237 s) │ song B (207 s) │ song C (240 s) │ NEW upload │ …
        ▲ start=1795100000000   ▲ start = A.start + 237 000 ms      ▲ inserted after the 10-min lock
-                 you open the radio here → play B from second 63
+                 you open the radio here → B plays from 0:00, then C from 0:00, …
 ```
+
+**Two ways to listen.** The station's programme (what plays, in which order) is the same for everyone.
+
+- **Default: every song from its first note.** Turning the radio on (or changing station) starts the song
+  that's on air _from the beginning_; when it ends, the next one starts from 0:00. Ads, buffering and
+  pauses delay your programme a little instead of cutting into the song.
+- **`?mode=live`** (e.g. `…/amma-radio/?mode=live`): strict "real radio". Every listener hears the same
+  second, so you join the song in progress (at 0:50, 1:21, …) and after an ad the song jumps ahead to
+  where everyone else is. The rest of this section describes this mode's clock sync.
 
 - The job writes **absolute start times** (unix ms) 48 h ahead. Adding songs never shifts what's playing.
 - Each full pass is a **seeded shuffle** (same order for everyone), no immediate repeats across passes.
 - New uploads (published and first seen < 7 days ago) play next, right after the locked next-10-minutes.
-  Stations marked `"order": "oldest-first"` (Katha) play in upload order instead, so serial episodes
-  stay in sequence.
+  Stations marked `"order": "oldest-first"` (all the story stations) play in upload order instead, so
+  serial episodes stay in sequence.
 - The browser calibrates its clock from the HTTP `Date` header (3 samples, lowest round-trip), then every
   500 ms re-seeks if it drifts > 2 s. Ads (player duration ≠ song duration) pause the correction.
 - A video that errors (blocked/removed) is replaced for the rest of its slot by a **deterministic filler**
@@ -153,7 +197,7 @@ time ─────────────────────────
 ## YouTube rules we follow
 
 - Audio only via the official IFrame player; never downloaded, proxied or re-streamed.
-- The player is always visible (≥ 240×240 "Picture Window"), never covered; **TV** makes it bigger.
+- The player is always visible (≥ 200×200 "Picture Window"), never covered; **TV** makes it bigger.
 - Playback starts only after **POWER** is pressed and the window is at least half on screen.
 - Referrer is not suppressed. The API key never reaches the browser (CI checks `grep -r AIza dist`).
 
@@ -161,9 +205,10 @@ time ─────────────────────────
 
 - **Phones:** YouTube usually stops when the screen locks or the browser goes to the background. Lock-screen
   controls may not appear on every device. That's a platform limit, not a bug.
-- YouTube may show ads on monetized videos; the radio waits them out and re-syncs.
-- GitHub's hourly schedule is best-effort: a new upload usually appears within 1–3 hours.
-- Listeners are in sync to about ±1–2 s (HTTP `Date` header has 1-second resolution).
+- YouTube may show ads on monetized videos; the radio waits them out (the song starts after the ad).
+- GitHub's hourly schedule is best-effort: a new upload usually reaches the radio within 1–3 hours (a new
+  song plays next; a new story joins the end of the current round of stories).
+- In `?mode=live`, listeners are in sync to about ±1–2 s (HTTP `Date` header has 1-second resolution).
 
 ## Troubleshooting
 
@@ -183,6 +228,7 @@ time ─────────────────────────
 npm ci
 npm run dev            # http://localhost:5173/amma-radio/
 npm run refresh        # run the job locally (needs YOUTUBE_API_KEY in env, or yt-dlp on PATH)
+OFFLINE=1 npm run refresh   # re-sort + re-schedule the stored catalogue only (after editing stations or rules)
 npm run lint && npm run typecheck && npm test
 npm run build && npx playwright install chromium && npm run test:e2e
 ```

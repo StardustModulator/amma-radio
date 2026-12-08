@@ -31,6 +31,7 @@ declare namespace YT {
     getCurrentTime(): number;
     getDuration(): number;
     getPlayerState(): number;
+    getVideoUrl(): string;
     setVolume(v: number): void;
     mute(): void;
     unMute(): void;

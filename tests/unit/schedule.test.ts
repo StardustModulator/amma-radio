@@ -19,6 +19,7 @@ const station: StationConfig = {
 const rules = { horizonHours: 6, lockMinutes: 10, newUploadWindowDays: 7 };
 const NOW = Date.UTC(2026, 10, 19, 12, 0, 0);
 const OLD = new Date(0).toISOString();
+const HOUR = 3_600_000;
 
 const song = (id: string, dur = 200, extra: Partial<ScheduleInput> = {}): ScheduleInput => ({
   id,
@@ -104,9 +105,9 @@ describe('buildSchedule', () => {
     const firstPostLock = second.slots.find((s) => s.start >= lockUntil);
     expect(firstPostLock?.id).toBe('NEW');
     expectContiguous(second.slots);
-    // ...and it is not double-played later in the same cycle
+    // ...and it doesn't come round again for at least half a pass
     const idx = second.slots.findIndex((s) => s.id === 'NEW');
-    const rest = second.slots.slice(idx + 1, idx + catalog.length);
+    const rest = second.slots.slice(idx + 1, idx + 1 + Math.floor((catalog.length + 1) / 2));
     expect(rest.map((s) => s.id)).not.toContain('NEW');
   });
 
@@ -120,10 +121,74 @@ describe('buildSchedule', () => {
     expectContiguous(second.slots.filter((s) => s.start >= later));
   });
 
-  it('keeps previous slots when there is nothing eligible', () => {
+  it('has no slots (coming soon) once nothing is eligible any more', () => {
     const first = buildSchedule(station, catalog, [], emptyState(), NOW, rules);
     const res = buildSchedule(station, [], first.slots, first.state, NOW, rules);
-    expect(res.slots.length).toBeGreaterThan(0);
+    expect(res.slots).toEqual([]);
+  });
+
+  it('a new upload joins the current pass, not the one after the planned two days', () => {
+    const first = buildSchedule(station, catalog, [], emptyState(), NOW, rules);
+    const later = NOW + HOUR;
+    // published long ago (no queue-jump), first seen now: it must still come round soon
+    const added = [...catalog, song('new1', 200, { publishedAt: '2020-01-01T00:00:00Z' })];
+    const res = buildSchedule(station, added, first.slots, first.state, later, rules);
+    const firstPlay = res.slots.find((s) => s.id === 'new1');
+    expect(firstPlay).toBeDefined();
+    expect(firstPlay!.start - later).toBeLessThan(2 * HOUR);
+    // and the slots before the lock are untouched
+    const lock = later + rules.lockMinutes * 60_000;
+    expect(res.slots.filter((s) => s.start < lock)).toEqual(
+      first.slots.filter((s) => s.start < lock && s.start + s.dur * 1000 > later - HOUR),
+    );
+  });
+
+  it('a new story on an oldest-first station plays in this pass, after the one on air', () => {
+    const serial: StationConfig = { ...station, id: 'st', order: 'oldest-first' };
+    const eps = ['e1', 'e2', 'e3'].map((id, i) =>
+      song(id, 600, { publishedAt: `2024-01-0${i + 1}T00:00:00Z` }),
+    );
+    const first = buildSchedule(serial, eps, [], emptyState(), NOW, rules);
+    const later = NOW + 5 * 60_000; // e1 is on air
+    const e4 = song('e4', 600, { publishedAt: '2024-01-04T00:00:00Z' });
+    const res = buildSchedule(serial, [...eps, e4], first.slots, first.state, later, rules);
+    const ids = res.slots.map((s) => s.id);
+    expect(ids.slice(0, 5)).toEqual(['e1', 'e2', 'e3', 'e4', 'e1']);
+  });
+
+  it('later passes are shuffled afresh (not the same halves every time)', () => {
+    const { slots } = buildSchedule(station, catalog, [], emptyState(), NOW, {
+      ...rules,
+      horizonHours: 48,
+    });
+    const n = catalog.length;
+    const halves = new Set<string>();
+    for (let k = 0; (k + 1) * n <= slots.length && k < 20; k++)
+      halves.add(
+        slots
+          .slice(k * n, k * n + n / 2)
+          .map((s) => s.id)
+          .sort()
+          .join(),
+      );
+    expect(halves.size).toBeGreaterThan(3);
+  });
+
+  it('a re-planned pass does not repeat a song that was just played', () => {
+    const first = buildSchedule(station, catalog, [], emptyState(), NOW, rules);
+    const later = NOW + HOUR;
+    const added = [...catalog, song('new2', 200, { publishedAt: '2020-01-01T00:00:00Z' })];
+    const res = buildSchedule(station, added, first.slots, first.state, later, rules);
+    const n = added.length;
+    // the songs around the re-plan: what was on air or locked, then the first re-planned pass
+    const lock = later + rules.lockMinutes * 60_000;
+    const firstNew = res.slots.findIndex((s) => s.start >= lock);
+    const onAir = res.slots.findIndex((s) => s.start + s.dur * 1000 > later);
+    for (let i = onAir; i < firstNew; i++) {
+      const id = res.slots[i]!.id;
+      const again = res.slots.findIndex((s, j) => j > i && s.id === id);
+      if (again > 0) expect(again - i, id).toBeGreaterThanOrEqual(Math.floor(n / 2));
+    }
   });
 
   it('respects station channel filters', () => {

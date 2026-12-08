@@ -43,6 +43,18 @@ export function stationIncludes(station: Pick<StationConfig, 'match'>, item: Sta
 
 export const slotEnd = (s: Slot): number => s.start + s.dur * 1000;
 
+/** What a station plays: its match rules and order (key order doesn't matter). */
+export function stationSignature(station: Pick<StationConfig, 'match' | 'order'>): string {
+  const m = station.match;
+  return JSON.stringify({
+    kind: m.kind ?? null,
+    lang: m.lang ?? null,
+    category: m.category ?? null,
+    channels: m.channels ? [...m.channels].sort() : null,
+    order: station.order ?? 'shuffle',
+  });
+}
+
 export function cycleOrder(
   stationId: string,
   cycleIndex: number,
@@ -76,6 +88,8 @@ export function fallbackOrderFor(stationId: string, ids: readonly VideoId[]): Vi
  *   jump the queue.
  * - Otherwise each cycle is a seeded shuffle of all eligible songs (same for everyone), or, for
  *   `order: "oldest-first"` stations (serials), the upload order.
+ * - If the station's definition changed (config edit: other languages, other order), everything
+ *   after the locked window is planned afresh from the new song list.
  */
 export function buildSchedule(
   station: StationConfig,
@@ -85,21 +99,20 @@ export function buildSchedule(
   now: number,
   rules: ScheduleRules,
 ): { slots: Slot[]; state: StationState } {
+  const sig = stationSignature(station);
+  const redefined = prevState.sig !== sig;
   const state: StationState = {
     cycleIndex: prevState.cycleIndex,
-    remaining: [...prevState.remaining],
-    aired: [...prevState.aired],
+    remaining: redefined ? [] : [...prevState.remaining],
+    aired: redefined ? [] : [...prevState.aired],
+    sig,
   };
   const eligible = catalog.filter((v) => v.eligible && stationIncludes(station, v));
   const byId = new Map(eligible.map((v) => [v.id, v]));
   const historyFrom = now - HOUR;
 
-  if (eligible.length === 0) {
-    return {
-      slots: prevSlots.filter((s) => slotEnd(s) > historyFrom).map((s) => ({ ...s })),
-      state,
-    };
-  }
+  // Nothing to play (any more): no slots, so the station shows "coming soon".
+  if (eligible.length === 0) return { slots: [], state };
 
   const lockUntil = now + rules.lockMinutes * 60_000;
 
@@ -116,19 +129,42 @@ export function buildSchedule(
     }
   }
   const locked = keep.filter((s) => s.start < lockUntil);
-  const planned = keep.filter((s) => s.start >= lockUntil);
-  const keptIds = new Set(keep.map((s) => s.id));
+  const ordered = station.order === 'oldest-first';
+  const serialOrder = ordered ? uploadOrder(eligible) : [];
 
   // Clean state of ids that are no longer eligible.
   state.remaining = state.remaining.filter((id) => byId.has(id));
 
+  // Something new to play (an upload, or a song that is playable again) that the plan doesn't
+  // know about yet: re-plan after the lock, so it joins this pass instead of waiting until the
+  // planned two days have run out. A redefined station is re-planned the same way.
+  const known = new Set([...keep.map((s) => s.id), ...state.remaining, ...state.aired]);
+  const grown = eligible.some((v) => !known.has(v.id));
+  const replan = redefined || grown;
+  const planned = replan ? [] : keep.filter((s) => s.start >= lockUntil);
+  const keptIds = new Set([...locked, ...planned].map((s) => s.id));
+  if (replan) {
+    if (ordered) {
+      // Carry on through the stories in upload order from the one on air.
+      const last = locked[locked.length - 1];
+      const at = last ? serialOrder.indexOf(last.id) : -1;
+      state.aired = serialOrder.slice(0, at + 1);
+      state.remaining = serialOrder.slice(at + 1);
+    } else {
+      // A fresh shuffled pass (songs heard just now go to its end; see below).
+      state.remaining = [];
+      state.aired = redefined ? [] : state.aired;
+    }
+  }
+
   // 2) priority queue: fresh uploads, newest first, inserted right after the locked window.
-  const ordered = station.order === 'oldest-first';
   const windowMs = rules.newUploadWindowDays * DAY;
   const newIds = eligible
     .filter(
       (v) =>
         !ordered &&
+        // (on a re-plan only what is new to this plan: last week's uploads already had their turn)
+        (!replan || !known.has(v.id)) &&
         now - Date.parse(v.firstSeenAt) < windowMs &&
         now - Date.parse(v.publishedAt) < windowMs &&
         !state.aired.includes(v.id) &&
@@ -156,8 +192,8 @@ export function buildSchedule(
 
   const horizon = now + rules.horizonHours * HOUR;
   const eligibleIds = eligible.map((v) => v.id);
-  const serialOrder = ordered ? uploadOrder(eligible) : [];
   let lastId = out[out.length - 1]?.id;
+  let freshPass = replan && !ordered; // the first pass of a re-plan keeps just-heard songs back
   let guard = 0;
 
   // 3) cycle queue: seeded shuffle per cycle, extended up to the horizon.
@@ -168,10 +204,15 @@ export function buildSchedule(
       const order = ordered
         ? [...serialOrder]
         : cycleOrder(station.id, state.cycleIndex, eligibleIds);
-      if (!ordered && order.length > 1 && order[0] === lastId) {
-        [order[0], order[1]] = [order[1] as VideoId, order[0] as VideoId];
+      if (freshPass) {
+        state.remaining = recentLater(order, out);
+        freshPass = false;
+      } else {
+        if (!ordered && order.length > 1 && order[0] === lastId) {
+          [order[0], order[1]] = [order[1] as VideoId, order[0] as VideoId];
+        }
+        state.remaining = order;
       }
-      state.remaining = order;
       state.aired = [];
     }
     const id = state.remaining.shift();
@@ -183,4 +224,19 @@ export function buildSchedule(
     lastId = id;
   }
   return { slots: out, state };
+}
+
+/**
+ * The first pass after a re-plan shouldn't repeat what was just heard: the songs of the last few
+ * slots (up to half the pass) go to its end, in their shuffled order. (Only after a re-plan:
+ * doing it at every pass would freeze which songs are in which half.)
+ */
+function recentLater(order: VideoId[], before: readonly Slot[]): VideoId[] {
+  const k = Math.floor(order.length / 2);
+  const recent = new Set<VideoId>();
+  for (let i = before.length - 1; i >= 0 && recent.size < k; i--) {
+    const id = (before[i] as Slot).id;
+    if (order.includes(id)) recent.add(id);
+  }
+  return [...order.filter((id) => !recent.has(id)), ...order.filter((id) => recent.has(id))];
 }

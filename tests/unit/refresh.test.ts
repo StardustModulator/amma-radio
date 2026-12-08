@@ -10,7 +10,19 @@ const fx = (name: string) => readFileSync(join(__dirname, '../fixtures', name), 
 const CH = 'UC6ygpyydpFHCJK_KiXRUVNQ';
 const NOW = Date.UTC(2026, 10, 19, 12, 0, 0);
 const HOUR = 3_600_000;
-const STATION_IDS = ['mix', 'bhakti', 'telugu', 'hindi', 'english', 'spanish', 'french', 'katha'];
+const STATION_IDS = [
+  'bhakti',
+  'telugu',
+  'hindi',
+  'english',
+  'spanish',
+  'french',
+  'stories-te',
+  'stories-hi',
+  'stories-en',
+  'stories-es',
+  'stories-fr',
+];
 
 function makeRoot(channels: { id: string }[] = [{ id: CH }], edit?: (c: StationsConfig) => void) {
   const root = mkdtempSync(join(tmpdir(), 'radio-'));
@@ -112,10 +124,10 @@ describe('refresh (integration, mocked network)', () => {
 
     const sched = read<ScheduleFile>(root, 'data/schedule.json');
     expect(Object.keys(sched.stations)).toEqual(STATION_IDS);
-    expect(sched.stations.katha!.slots).toEqual([]); // nothing yet → hidden on the radio
-    expect(slotIds(root, 'telugu')).toEqual(new Set(['vidNEW00001', 'vidSONG0150']));
+    expect(sched.stations['stories-te']!.slots).toEqual([]); // nothing yet → "coming soon"
+    // Telugu Songs = every Telugu song, devotional ones included; Bhakti = devotional only
+    expect(slotIds(root, 'telugu')).toEqual(new Set(['vidNEW00001', 'vidSONG0150', 'vidSHSONG01']));
     expect(slotIds(root, 'bhakti')).toEqual(new Set(['vidSHSONG01']));
-    expect(slotIds(root, 'mix')).toEqual(new Set(['vidNEW00001', 'vidSONG0150', 'vidSHSONG01']));
 
     const health = read<HealthFile>(root, 'data/health.json');
     expect(health.channels[0]).toMatchObject({ source: 'ytdlp', listed: 6, onAir: 3 });
@@ -123,7 +135,7 @@ describe('refresh (integration, mocked network)', () => {
       'not_embeddable',
       'short',
     ]);
-    expect(health.stations).toMatchObject({ mix: 3, bhakti: 1, telugu: 2, katha: 0 });
+    expect(health.stations).toMatchObject({ bhakti: 1, telugu: 3, 'stories-te': 0 });
     expect(health.alerts).toEqual([]);
     expect(readFileSync(join(root, 'radio-alert.md'), 'utf8')).toBe('');
 
@@ -133,7 +145,7 @@ describe('refresh (integration, mocked network)', () => {
       'public/data/station.json',
     );
     expect(info.stations.map((s) => s.id)).toEqual(STATION_IDS);
-    expect(info.defaultStation).toBe('mix');
+    expect(info.defaultStation).toBe('bhakti');
     const min = read<{ id: string }[]>(root, 'public/data/catalog.min.json');
     expect(min.find((m) => m.id === 'vidSHSONG01')).toMatchObject({
       kind: 'song',
@@ -210,9 +222,11 @@ describe('refresh (integration, mocked network)', () => {
     await refresh({ root, now: NOW + HOUR, fetch: fn, exec: withOldShort, log: () => {} });
     // not in the (readable) RSS feed of the latest uploads → older than all of them
     expect(catalogById(root).vidOLDSHORT?.publishedAt).toBe(new Date(0).toISOString());
+    // …so it doesn't jump the queue as a new upload; it simply joins the next shuffled pass
     const sched = read<ScheduleFile>(root, 'data/schedule.json');
     const lockEnd = NOW + HOUR + 10 * 60_000;
-    expect(sched.stations.mix!.slots.find((s) => s.start >= lockEnd)?.id).not.toBe('vidOLDSHORT');
+    const telugu = sched.stations.telugu!.slots.filter((s) => s.start >= lockEnd);
+    expect(telugu.some((s) => s.id === 'vidOLDSHORT')).toBe(true);
   });
 
   it('never drops a short song because the Shorts check failed: it stays pending', async () => {
@@ -321,7 +335,7 @@ describe('refresh (integration, mocked network)', () => {
     );
   });
 
-  it('a stories channel feeds the Katha station, oldest episode first', async () => {
+  it('a stories channel feeds the Telugu Stories station, oldest episode first', async () => {
     const STORY = 'UCRVSCAEXnJsDOn3yPQo3gPA';
     const root = makeRoot([], (cfg) => {
       cfg.channels = [{ id: STORY, label: { en: 'S', te: 'క' }, kind: 'katha', language: 'te' }];
@@ -340,10 +354,92 @@ describe('refresh (integration, mocked network)', () => {
     await refresh({ root, now: NOW, fetch: fn, exec, log: () => {} });
     const sched = read<ScheduleFile>(root, 'data/schedule.json');
     // both were first seen at the same time; RSS has no dates for them → ids break the tie
-    expect(sched.stations.katha!.slots.slice(0, 2).map((s) => s.id)).toEqual([
+    expect(sched.stations['stories-te']!.slots.slice(0, 2).map((s) => s.id)).toEqual([
       'kadha000001',
       'kadha000002',
     ]);
-    expect(sched.stations.mix!.slots).toEqual([]);
+    expect(sched.stations.telugu!.slots).toEqual([]);
+  });
+
+  it('stories in other languages go to their own story stations', async () => {
+    const STORY = 'UCRVSCAEXnJsDOn3yPQo3gPA';
+    const root = makeRoot([], (cfg) => {
+      cfg.channels = [
+        {
+          id: STORY,
+          label: { en: 'S', te: 'క' },
+          kind: 'katha',
+          language: 'auto',
+          defaultLanguage: 'te',
+        },
+      ];
+    });
+    const { fn } = mockFetch();
+    const exec = async (_cmd: string, args: string[]) => {
+      const url = args[args.length - 1] ?? '';
+      if (url.endsWith('/shorts')) return JSON.stringify({ entries: [] });
+      return JSON.stringify({
+        entries: [
+          { id: 'storyTE0001', title: 'old is gold', duration: 300 },
+          { id: 'storyHI0001', title: 'चालाक लोमड़ी की कहानी', duration: 300 },
+          { id: 'storyEN0001', title: 'The Clever Crow | English Story', duration: 300 },
+          { id: 'storyES0001', title: 'El zorro astuto · cuento en español', duration: 300 },
+        ],
+      });
+    };
+    await refresh({ root, now: NOW, fetch: fn, exec, log: () => {} });
+    expect(slotIds(root, 'stories-te')).toEqual(new Set(['storyTE0001']));
+    expect(slotIds(root, 'stories-hi')).toEqual(new Set(['storyHI0001']));
+    expect(slotIds(root, 'stories-en')).toEqual(new Set(['storyEN0001']));
+    expect(slotIds(root, 'stories-es')).toEqual(new Set(['storyES0001']));
+    expect(slotIds(root, 'stories-fr')).toEqual(new Set());
+    expect(slotIds(root, 'english')).toEqual(new Set()); // a story is never a song
+  });
+
+  it('offline: re-sorts the stored catalogue without contacting YouTube', async () => {
+    const root = makeRoot();
+    const { fn } = mockFetch();
+    await refresh({ root, now: NOW, fetch: fn, exec: execOk, log: () => {} });
+    const before = read<HealthFile>(root, 'data/health.json');
+    // Change what a station plays, then re-sort offline.
+    const cfgPath = join(root, 'config/stations.json');
+    const cfg = JSON.parse(readFileSync(cfgPath, 'utf8')) as StationsConfig;
+    cfg.stations.find((s) => s.id === 'telugu')!.match = {
+      kind: 'song',
+      lang: 'te',
+      category: 'general',
+    };
+    writeFileSync(cfgPath, JSON.stringify(cfg));
+    const calls: string[] = [];
+    const offlineFetch = async (url: string) => {
+      calls.push(url);
+      throw new Error('offline!');
+    };
+    const offlineExec = async () => {
+      calls.push('exec');
+      throw new Error('offline!');
+    };
+    const r = await refresh({
+      root,
+      now: NOW + HOUR,
+      fetch: offlineFetch,
+      exec: offlineExec,
+      offline: true,
+      log: () => {},
+    });
+    expect(calls).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    const after = read<HealthFile>(root, 'data/health.json');
+    expect(after.channels).toEqual(before.channels); // what YouTube showed last time
+    expect(after.generatedAt).toBe(before.generatedAt);
+    // the devotional Short left the Telugu station
+    expect(after.stations.telugu).toBe(before.stations.telugu! - 1);
+    // …and from the end of the 10-minute lock on, the Telugu station is replanned without it.
+    const lockEnd = NOW + HOUR + 10 * 60_000;
+    const later = read<ScheduleFile>(root, 'data/schedule.json').stations.telugu!.slots.filter(
+      (s) => s.start >= lockEnd,
+    );
+    expect(later.length).toBeGreaterThan(0);
+    expect(later.some((s) => s.id === 'vidSHSONG01')).toBe(false);
   });
 });

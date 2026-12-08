@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { BANDS, bandOf, type Band } from '../lib/stations';
 import type { StationConfig } from '../lib/types';
 
 const MIN = 88;
@@ -22,7 +23,26 @@ interface Props {
   onStep: (delta: number) => void;
   prevLabel: string;
   nextLabel: string;
+  /** Stations with nothing to play yet are drawn faded. */
+  isEmpty?: (id: string) => boolean;
+  /** Printed over each half of the scale ("పాటలు" | "కథలు"). */
+  bandLabels?: Record<Band, string>;
+  /** Said for a station with nothing yet ("త్వరలో" | "Coming soon"). */
+  soonLabel?: string;
   children?: ReactNode;
+}
+
+/** Where each band sits on the scale (from its first to its last station, plus a margin). */
+function bandRegions(stations: readonly StationConfig[]) {
+  const out: { band: Band; left: number; width: number }[] = [];
+  for (const band of BANDS) {
+    const f = stations.filter((s) => bandOf(s) === band).map((s) => Number(s.freq));
+    if (!f.length) continue;
+    const from = freqToPct(Math.min(...f) - 0.7);
+    const to = freqToPct(Math.max(...f) + 0.7);
+    out.push({ band, left: from, width: to - from });
+  }
+  return out;
 }
 
 export function TuningDial(p: Props) {
@@ -114,22 +134,40 @@ export function TuningDial(p: Props) {
             MHz
           </text>
         </svg>
+        {p.bandLabels ? (
+          <div className="dial__regions" aria-hidden="true">
+            {bandRegions(p.stations).map((r) => (
+              <span
+                key={r.band}
+                className={`dial__region dial__region--${r.band}`}
+                style={{ left: `${r.left}%`, width: `${r.width}%` }}
+                lang={p.lang}
+              >
+                <i>{p.bandLabels?.[r.band]}</i>
+              </span>
+            ))}
+          </div>
+        ) : null}
         <div className="dial__stations">
-          {p.stations.map((s) => (
-            <button
-              type="button"
-              key={s.id}
-              tabIndex={-1}
-              className={`dial__station ${s.id === p.currentId ? 'dial__station--active' : ''}`}
-              style={{ left: `${freqToPct(Number(s.freq))}%` }}
-              onClick={() => p.onTune(s.id)}
-              aria-label={`${s.freq} MHz ${s.label[p.lang]}`}
-              data-station={s.id}
-            >
-              <b>{s.freq}</b>
-              <span lang={p.lang}>{s.short[p.lang]}</span>
-            </button>
-          ))}
+          {p.stations.map((s) => {
+            const soon = p.isEmpty?.(s.id) && p.soonLabel ? ` · ${p.soonLabel}` : '';
+            return (
+              <button
+                type="button"
+                key={s.id}
+                tabIndex={-1}
+                className={`dial__station ${s.id === p.currentId ? 'dial__station--active' : ''} ${p.isEmpty?.(s.id) ? 'dial__station--empty' : ''}`}
+                style={{ left: `${freqToPct(Number(s.freq))}%` }}
+                onClick={() => p.onTune(s.id)}
+                aria-label={`${s.freq} MHz ${s.label[p.lang]}${soon}`}
+                title={`${s.freq} MHz · ${s.label[p.lang]}${soon}`}
+                data-station={s.id}
+              >
+                <b>{s.freq}</b>
+                <span lang={p.lang}>{s.icon ?? s.short[p.lang]}</span>
+              </button>
+            );
+          })}
         </div>
         <div
           className="dial__needle-track"

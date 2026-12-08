@@ -57,6 +57,11 @@ export interface RefreshDeps {
   maxInfoLookups?: number;
   log?: (msg: string) => void;
   random?: () => number;
+  /**
+   * Don't contact YouTube: re-sort and re-schedule what is already in data/catalog.json (after
+   * editing config/stations.json, for example). Channel health is kept from the last real run.
+   */
+  offline?: boolean;
 }
 
 type Source = ChannelHealth['source'];
@@ -205,7 +210,8 @@ export async function refresh(deps: RefreshDeps): Promise<RefreshResult> {
   const stations = activeStations(config);
   if (!channels.length && !playlists.length)
     warn('No real channel IDs in config/stations.json yet; skipping discovery.');
-  if (!deps.apiKey && channels.length) {
+  if (deps.offline) log('[offline] not contacting YouTube; re-sorting the stored catalogue.');
+  else if (!deps.apiKey && channels.length) {
     log(
       'YOUTUBE_API_KEY is not set; using the keyless path (yt-dlp channel listing + RSS + oEmbed).',
     );
@@ -220,7 +226,7 @@ export async function refresh(deps: RefreshDeps): Promise<RefreshResult> {
   const seenTitle = new Map<string, string>();
 
   // ------------------------------------------------------------ 1. discover every upload
-  for (const ch of channels) {
+  for (const ch of deps.offline ? [] : channels) {
     const known = [...byId.values()].filter((c) => c.channelId === ch.id);
     const bootstrap = known.length === 0;
     result.source[ch.id] = 'none';
@@ -404,7 +410,7 @@ export async function refresh(deps: RefreshDeps): Promise<RefreshResult> {
   // ------------------------------------------------------------ 2. optional playlist sources
   // Playlists can force how their videos are sorted. Membership is re-read in full every run
   // so adding/removing a video in YouTube Studio is picked up.
-  for (const pl of playlists) {
+  for (const pl of deps.offline ? [] : playlists) {
     result.source[pl.id] = 'none';
     if (deps.apiKey) {
       try {
@@ -484,7 +490,7 @@ export async function refresh(deps: RefreshDeps): Promise<RefreshResult> {
   const recheck = [...new Set([...soon, ...sample])].filter(
     (id) => byId.has(id) && !checkedThisRun.has(id),
   );
-  if (recheck.length && (channels.length || playlists.length)) {
+  if (!deps.offline && recheck.length && (channels.length || playlists.length)) {
     if (deps.apiKey) {
       try {
         const vids = await apiGetVideos(deps.fetch, deps.apiKey, recheck);
@@ -594,7 +600,13 @@ export async function refresh(deps: RefreshDeps): Promise<RefreshResult> {
 
   // ------------------------------------------------------------ 5. health: is everything on air?
   const health = result.health;
-  for (const ch of channels) {
+  if (deps.offline && prevHealth) {
+    // Nothing was read from YouTube: keep what the last real run saw.
+    health.generatedAt = prevHealth.generatedAt;
+    health.channels = prevHealth.channels;
+    health.pending = prevHealth.pending;
+  }
+  for (const ch of deps.offline && prevHealth ? [] : channels) {
     const listed = listedBy.get(ch.id) ?? new Set<string>();
     const mine = allItems.filter((c) => c.channelId === ch.id && listed.has(c.id));
     const newestItem = mine[0];
@@ -693,6 +705,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     apiKey,
     fullCrawl: process.env.FULL_CRAWL === '1' || process.env.FULL_CRAWL === 'true',
     useYtDlp: process.env.USE_YTDLP !== '0',
+    offline: process.env.OFFLINE === '1' || process.env.OFFLINE === 'true',
   }).catch((e) => {
     console.error(e);
     process.exit(1); // programmer error (network errors are caught inside)

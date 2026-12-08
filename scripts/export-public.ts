@@ -8,7 +8,7 @@ import { loadAll, paths, readJson, writeJson } from './io';
 export function exportPublic(root: string, now = Date.now()): void {
   const { config, catalog, schedule } = loadAll(root);
   const p = paths(root);
-  // All stations are published; the radio hides the ones with nothing to play yet.
+  // All stations are published; ones with nothing to play yet show as "coming soon".
   const stations = activeStations(config);
   const info: PublicStationInfo = {
     stationName: config.stationName,
