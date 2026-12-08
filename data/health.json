@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T04:32:14.230Z",
+  "generatedAt": "2026-12-08T10:34:53.769Z",
   "channels": [
     {
       "id": "UC6ygpyydpFHCJK_KiXRUVNQ",
@@ -8,7 +8,7 @@
         "te": "ఆరియా అమృత్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-08T04:32:14.230Z",
+      "lastListedAt": "2026-12-08T10:34:53.769Z",
       "listed": 61,
       "onAir": 60,
       "skipped": [
@@ -32,7 +32,7 @@
         "te": "ఆరియా అమృత్ ఇంగ్లీష్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-08T04:32:14.230Z",
+      "lastListedAt": "2026-12-08T10:34:53.769Z",
       "listed": 5,
       "onAir": 5,
       "skipped": [],
@@ -50,7 +50,7 @@
         "te": "ఆరియా అమృత్ తెలుగు కథలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-08T04:32:14.230Z",
+      "lastListedAt": "2026-12-08T10:34:53.769Z",
       "listed": 36,
       "onAir": 36,
       "skipped": [],
@@ -63,14 +63,17 @@
     }
   ],
   "stations": {
-    "mix": 59,
     "bhakti": 36,
-    "telugu": 9,
+    "telugu": 45,
     "hindi": 4,
     "english": 7,
     "spanish": 3,
     "french": 0,
-    "katha": 42
+    "stories-te": 42,
+    "stories-hi": 0,
+    "stories-en": 0,
+    "stories-es": 0,
+    "stories-fr": 0
   },
   "pending": {},
   "alerts": []
