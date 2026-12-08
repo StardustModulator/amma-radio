@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatClock } from '../lib/duration';
 import { t as tr, type I18nKey, type Lang } from '../lib/i18n';
+import { bandOf, type Band } from '../lib/stations';
 import { useRadio } from '../useRadio';
 import { AboutDialog, channelUrl } from './AboutDialog';
 import { Knob } from './Knob';
@@ -69,6 +70,14 @@ export function RadioCabinet() {
 
   const info = r.data?.info;
   const name = info?.stationName ?? { te: '', en: '' };
+  const tagline = info?.tagline ?? { te: '', en: '' };
+  const both = (k: I18nKey) => ({ te: tr('te', k), en: tr('en', k) });
+
+  // Which list of keys is open (Songs / Stories): follows the station whenever it changes.
+  const stationBand: Band = r.station ? bandOf(r.station) : 'songs';
+  const [band, setBand] = useState<Band>(stationBand);
+  useEffect(() => setBand(stationBand), [r.station?.id, stationBand]);
+  const bandStations = r.dial.filter((s) => bandOf(s) === band);
   const freq = Number(r.station?.freq ?? 88);
   const track = r.track;
   const channel = track?.item
@@ -85,7 +94,7 @@ export function RadioCabinet() {
     r.powered && (r.status === 'playing' || r.status === 'ad' || r.status === 'tuning');
 
   useEffect(() => {
-    if (info) document.title = `${info.stationName.te} · ${info.stationName.en}`;
+    if (info) document.title = `${info.stationName.en} · ${info.tagline.te}`;
   }, [info]);
 
   const other: Lang = lang === 'te' ? 'en' : 'te';
@@ -107,17 +116,17 @@ export function RadioCabinet() {
     return () => window.removeEventListener('keydown', onKey);
   }, [tv]);
 
-  // Keyboard: ← / → change station, 1–9 jump to a station, Space turns the radio on/off.
-  // (Knobs, sliders and form fields keep their own keys.)
+  // Keyboard: ← / → change station, 1–9 pick a key from the open list, Space turns the radio
+  // on/off. (Knobs, sliders, tabs and form fields keep their own keys.)
   const keysRef = useRef({
     step: r.stepStation,
-    dial: r.dial,
+    list: bandStations,
     tune: r.tuneTo,
     toggle: () => {},
   });
   keysRef.current = {
     step: r.stepStation,
-    dial: r.dial,
+    list: bandStations,
     tune: r.tuneTo,
     toggle: () => (r.powered ? r.powerOff() : void r.powerOn()),
   };
@@ -125,14 +134,18 @@ export function RadioCabinet() {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       const el = e.target as HTMLElement | null;
-      if (el?.closest('input, textarea, select, [role="slider"], [contenteditable="true"], dialog'))
+      if (
+        el?.closest(
+          'input, textarea, select, [role="slider"], [role="tab"], [contenteditable="true"], dialog',
+        )
+      )
         return;
       const k = keysRef.current;
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
         k.step(e.key === 'ArrowRight' ? 1 : -1);
       } else if (/^[1-9]$/.test(e.key)) {
-        const st = k.dial[Number(e.key) - 1];
+        const st = k.list[Number(e.key) - 1];
         if (st) {
           e.preventDefault();
           k.tune(st.id);
@@ -158,7 +171,7 @@ export function RadioCabinet() {
     <div
       className={`room ${night ? 'room--night' : ''} ${reducedMotion ? 'reduced-motion' : ''} ${playing ? 'is-playing' : ''}`}
     >
-      <main className="cabinet" aria-label={`${name.te} ${name.en}`}>
+      <main className="cabinet" aria-label={`${name.en} · ${tagline[lang]}`}>
         <header className="cabinet__top">
           <div className="cabinet__rail">
             <PowerSwitch
@@ -175,11 +188,11 @@ export function RadioCabinet() {
           </div>
           <div className="nameplate">
             <h1>
-              <span className="nameplate__te" lang="te">
-                {name.te}
-              </span>
-              <span className="nameplate__en" lang="en">
+              <span className="nameplate__name" lang="en">
                 {name.en}
+              </span>
+              <span className="nameplate__tagline" lang="te">
+                {tagline.te}
               </span>
             </h1>
           </div>
@@ -198,6 +211,8 @@ export function RadioCabinet() {
             onStep={r.stepStation}
             prevLabel={L('prevStation')}
             nextLabel={L('nextStation')}
+            isEmpty={r.isEmpty}
+            bandLabels={{ songs: L('songs'), stories: L('stories') }}
           />
 
           <section
@@ -323,14 +338,22 @@ export function RadioCabinet() {
           </section>
 
           <section className="stations" aria-labelledby="stations-title">
-            <h2 className="stations__title" id="stations-title">
+            <h2 className="sr-only" id="stations-title">
               {L('stations')}
             </h2>
             <StationKeys
               stations={r.dial}
               currentId={r.station?.id}
               lang={lang}
-              groupLabel={L('stations')}
+              band={band}
+              onBand={setBand}
+              isEmpty={r.isEmpty}
+              labels={{
+                songs: both('songs'),
+                stories: both('stories'),
+                bands: L('bands'),
+                soon: both('soon'),
+              }}
               onTune={r.tuneTo}
             />
             <p className="keyhint" lang={lang}>

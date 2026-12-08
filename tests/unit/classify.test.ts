@@ -96,6 +96,36 @@ describe('her real uploads are sorted automatically', () => {
   });
 });
 
+describe('stories uploaded to a song channel', () => {
+  it('a title that says story (in any of her languages) makes it a story', () => {
+    expect(cls('The Clever Crow | English Story', ENGLISH)).toMatchObject({
+      kind: 'katha',
+      lang: 'en',
+    });
+    expect(cls('चालाक लोमड़ी की कहानी')).toMatchObject({ kind: 'katha', lang: 'hi' });
+    expect(cls('తెనాలి రామకృష్ణ కథలు')).toMatchObject({ kind: 'katha', lang: 'te' });
+    expect(cls('cuento para niños', ENGLISH)).toMatchObject({ kind: 'katha', lang: 'es' });
+    expect(cls('funny comedy skit')).toMatchObject({ kind: 'katha' });
+  });
+  it('…unless it also says song', () => {
+    expect(cls('Love Story song', ENGLISH)).toMatchObject({ kind: 'song' });
+    expect(cls('కథ పాట')).toMatchObject({ kind: 'song' });
+    expect(cls('sri maha lakshmi kataaksham')).toMatchObject({ kind: 'song' });
+  });
+  it('the first line of the description counts when the title has no clue', () => {
+    expect(cls('అగాధం లోకి', SONGS, 'This is a family story. Written by Uma.')).toMatchObject({
+      kind: 'katha',
+    });
+    expect(cls('vennela', SONGS, 'Lyrics by Me Devarakonda Uma, Music by Suno Pro')).toMatchObject({
+      kind: 'song',
+    });
+    // only the first line: a story mentioned further down doesn't count
+    expect(cls('vennela', SONGS, 'A lullaby for my grandson.\nThe story behind it…')).toMatchObject(
+      { kind: 'song' },
+    );
+  });
+});
+
 describe('language', () => {
   it('uses script, explicit words, then all-English titles', () => {
     expect(detectLanguage('శివ గీతం')?.lang).toBe('te');
@@ -185,14 +215,17 @@ describe('stations', () => {
   const st = (id: string) => stations.find((s) => s.id === id)!;
   it('come from config, with unique ids and frequencies on the FM band', () => {
     expect(stations.map((s) => s.id)).toEqual([
-      'mix',
       'bhakti',
       'telugu',
       'hindi',
       'english',
       'spanish',
       'french',
-      'katha',
+      'stories-te',
+      'stories-hi',
+      'stories-en',
+      'stories-es',
+      'stories-fr',
     ]);
     expect(new Set(stations.map((s) => s.freq)).size).toBe(stations.length);
     for (const s of stations) {
@@ -205,15 +238,23 @@ describe('stations', () => {
     const loveTe = { channelId: SONGS, kind: 'song', lang: 'te', category: 'general' } as const;
     const es = { channelId: ENGLISH, kind: 'song', lang: 'es', category: 'general' } as const;
     const katha = { channelId: STORIES, kind: 'katha', lang: 'te', category: 'general' } as const;
-    expect(stationIncludes(st('mix'), bhaktiTe)).toBe(true);
-    expect(stationIncludes(st('mix'), katha)).toBe(false);
+    const bhaktiHi = { channelId: SONGS, kind: 'song', lang: 'hi', category: 'bhakti' } as const;
+    const kathaHi = { channelId: STORIES, kind: 'katha', lang: 'hi', category: 'general' } as const;
     expect(stationIncludes(st('bhakti'), bhaktiTe)).toBe(true);
+    expect(stationIncludes(st('bhakti'), bhaktiHi)).toBe(true);
     expect(stationIncludes(st('bhakti'), loveTe)).toBe(false);
+    expect(stationIncludes(st('bhakti'), { ...katha, category: 'bhakti' })).toBe(false);
+    // a language key plays EVERY song in that language, devotional ones included
     expect(stationIncludes(st('telugu'), loveTe)).toBe(true);
-    expect(stationIncludes(st('telugu'), bhaktiTe)).toBe(false);
+    expect(stationIncludes(st('telugu'), bhaktiTe)).toBe(true);
+    expect(stationIncludes(st('hindi'), bhaktiHi)).toBe(true);
+    expect(stationIncludes(st('telugu'), katha)).toBe(false);
     expect(stationIncludes(st('spanish'), es)).toBe(true);
     expect(stationIncludes(st('english'), es)).toBe(false);
-    expect(stationIncludes(st('katha'), katha)).toBe(true);
+    expect(stationIncludes(st('stories-te'), katha)).toBe(true);
+    expect(stationIncludes(st('stories-te'), kathaHi)).toBe(false);
+    expect(stationIncludes(st('stories-hi'), kathaHi)).toBe(true);
+    expect(stationIncludes(st('stories-te'), loveTe)).toBe(false);
     // kind and category default to song / general
     expect(stationIncludes(st('telugu'), { channelId: SONGS, lang: 'te' })).toBe(true);
   });

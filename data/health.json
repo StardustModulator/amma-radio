@@ -63,14 +63,17 @@
     }
   ],
   "stations": {
-    "mix": 59,
     "bhakti": 36,
-    "telugu": 9,
+    "telugu": 45,
     "hindi": 4,
     "english": 7,
     "spanish": 3,
     "french": 0,
-    "katha": 27
+    "stories-te": 27,
+    "stories-hi": 0,
+    "stories-en": 0,
+    "stories-es": 0,
+    "stories-fr": 0
   },
   "pending": {
     "OgTi1aIdiTI": {

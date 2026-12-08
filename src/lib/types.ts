@@ -82,6 +82,8 @@ export interface StationState {
   cycleIndex: number;
   remaining: VideoId[];
   aired: VideoId[];
+  /** What the station played when this was written (its match + order); a change → replan. */
+  sig?: string;
 }
 
 export interface ChannelConfig {
@@ -146,6 +148,8 @@ export interface StationConfig {
   match: StationMatch;
   /** "shuffle" (default) or "oldest-first" (serials play in upload order). */
   order?: 'shuffle' | 'oldest-first';
+  /** Old ids of this station, so saved choices and shared links (?station=…) still work. */
+  aliases?: string[];
 }
 
 export interface Rules {

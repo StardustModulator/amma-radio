@@ -127,7 +127,7 @@
     "mode": "stories",
     "lang": "te",
     "moods": [],
-    "why": "kind: stories channel; lang: channel setting",
+    "why": "kind: stories channel; lang: channel default",
     "short": false,
     "kind": "katha",
     "category": "general"
@@ -145,7 +145,7 @@
     "mode": "stories",
     "lang": "te",
     "moods": [],
-    "why": "kind: stories channel; lang: channel setting",
+    "why": "kind: stories channel; lang: channel default",
     "short": false,
     "kind": "katha",
     "category": "general"
@@ -318,7 +318,7 @@
     "mode": "stories",
     "lang": "te",
     "moods": [],
-    "why": "kind: stories channel; lang: channel setting",
+    "why": "kind: stories channel; lang: title Telugu script",
     "desc": "This is a family story. This story is written by Devarakonda uma M.A.,L.L.B. \n\"This is an original story written by me [uma devarakonda]. story narrated by uma devarakonda.  It is not intended to refer to anyone and is purely a work of my imagination. All characters and situations are entirely a product of the author's imagination.\" Welcome to Italian Of The East!\nItalian Of The East - Telugu.\n\nI ",
     "short": false,
     "kind": "katha",
@@ -359,7 +359,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: channel default"
   },
   {
     "id": "d3U0rkdJalE",
@@ -376,7 +376,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: channel default"
   },
   {
     "id": "bOejmlXxKnk",
@@ -541,7 +541,7 @@
     "mode": "stories",
     "lang": "te",
     "moods": [],
-    "why": "kind: stories channel; lang: channel setting",
+    "why": "kind: stories channel; lang: title Telugu script",
     "desc": "Welcome to Italian Of The East!\nItalian Of The East - Telugu.\n\nI wanted to try my hand at something new, so I wrote this comedy script. My husband kindly lent his voice (and their sense of humor) to act it out with me. From there, I put on my director's hat, animating the whole thing using AI tools and producing the background track with Suno Pro.\n\nIt’s completely homemade, from the script to the ",
     "short": false,
     "kind": "katha",
@@ -560,7 +560,7 @@
     "mode": "stories",
     "lang": "te",
     "moods": [],
-    "why": "kind: stories channel; lang: channel setting",
+    "why": "kind: stories channel; lang: title Telugu script",
     "desc": "Welcome to Italian Of The East!\nItalian Of The East - Telugu.\n\nI wanted to try my hand at something new, so I wrote this short comedy script. My husband and my son kindly lent their voices (and their sense of humor) to act it out with me. From there, I put on my director's hat animating the whole thing using AI tools and producing the background track with Suno Pro.\n\nIt’s completely homemade, from",
     "short": false,
     "kind": "katha",
@@ -581,7 +581,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: title Telugu script"
   },
   {
     "id": "ufIdqIK1Tx4",
@@ -636,7 +636,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: title Telugu script"
   },
   {
     "id": "-RY0BB15oTc",
@@ -653,7 +653,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: title Telugu script"
   },
   {
     "id": "MHPjWz3QRtU",
@@ -670,7 +670,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: title Telugu script"
   },
   {
     "id": "nBoOHVcL9ik",
@@ -706,7 +706,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: title Telugu script"
   },
   {
     "id": "DgPYbeVHzHc",
@@ -723,7 +723,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: channel default"
   },
   {
     "id": "UZL2Dl7DrB4",
@@ -759,7 +759,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: title Telugu script"
   },
   {
     "id": "pMf_KJAT0mc",
@@ -1319,7 +1319,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: title Telugu script"
   },
   {
     "id": "-1M1gUFw9t4",
@@ -1336,7 +1336,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: title Telugu script"
   },
   {
     "id": "1HeGvfl3Tkc",
@@ -1371,7 +1371,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: title Telugu script"
   },
   {
     "id": "A9ba8B8KTX0",
@@ -1388,7 +1388,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: title Telugu script"
   },
   {
     "id": "f9jkWFmt1FA",
@@ -1422,7 +1422,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: channel default"
   },
   {
     "id": "GxelBisqT38",
@@ -1474,7 +1474,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: title Telugu script"
   },
   {
     "id": "lh09nT9gVnM",
@@ -1526,7 +1526,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: channel default"
   },
   {
     "id": "s0BM5qnSuog",
@@ -1543,7 +1543,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: title Telugu script"
   },
   {
     "id": "SfWIbbo7zqA",
@@ -1560,7 +1560,7 @@
     "kind": "katha",
     "lang": "te",
     "category": "general",
-    "why": "kind: stories channel; lang: channel setting"
+    "why": "kind: stories channel; lang: title Telugu script"
   },
   {
     "id": "UtAEGcj2LKo",

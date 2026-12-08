@@ -43,6 +43,18 @@ export function stationIncludes(station: Pick<StationConfig, 'match'>, item: Sta
 
 export const slotEnd = (s: Slot): number => s.start + s.dur * 1000;
 
+/** What a station plays: its match rules and order (key order doesn't matter). */
+export function stationSignature(station: Pick<StationConfig, 'match' | 'order'>): string {
+  const m = station.match;
+  return JSON.stringify({
+    kind: m.kind ?? null,
+    lang: m.lang ?? null,
+    category: m.category ?? null,
+    channels: m.channels ? [...m.channels].sort() : null,
+    order: station.order ?? 'shuffle',
+  });
+}
+
 export function cycleOrder(
   stationId: string,
   cycleIndex: number,
@@ -76,6 +88,8 @@ export function fallbackOrderFor(stationId: string, ids: readonly VideoId[]): Vi
  *   jump the queue.
  * - Otherwise each cycle is a seeded shuffle of all eligible songs (same for everyone), or, for
  *   `order: "oldest-first"` stations (serials), the upload order.
+ * - If the station's definition changed (config edit: other languages, other order), everything
+ *   after the locked window is planned afresh from the new song list.
  */
 export function buildSchedule(
   station: StationConfig,
@@ -85,10 +99,13 @@ export function buildSchedule(
   now: number,
   rules: ScheduleRules,
 ): { slots: Slot[]; state: StationState } {
+  const sig = stationSignature(station);
+  const redefined = prevState.sig !== sig;
   const state: StationState = {
     cycleIndex: prevState.cycleIndex,
-    remaining: [...prevState.remaining],
-    aired: [...prevState.aired],
+    remaining: redefined ? [] : [...prevState.remaining],
+    aired: redefined ? [] : [...prevState.aired],
+    sig,
   };
   const eligible = catalog.filter((v) => v.eligible && stationIncludes(station, v));
   const byId = new Map(eligible.map((v) => [v.id, v]));
@@ -116,8 +133,8 @@ export function buildSchedule(
     }
   }
   const locked = keep.filter((s) => s.start < lockUntil);
-  const planned = keep.filter((s) => s.start >= lockUntil);
-  const keptIds = new Set(keep.map((s) => s.id));
+  const planned = redefined ? [] : keep.filter((s) => s.start >= lockUntil);
+  const keptIds = new Set([...locked, ...planned].map((s) => s.id));
 
   // Clean state of ids that are no longer eligible.
   state.remaining = state.remaining.filter((id) => byId.has(id));

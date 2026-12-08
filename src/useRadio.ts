@@ -3,7 +3,7 @@ import { ServerClock } from './lib/clock';
 import { setMediaHandlers, setMediaMetadata } from './lib/media-session';
 import { nowPlaying, pickFiller } from './lib/now-playing';
 import { createPlayer, SKIP_ERROR_CODES } from './lib/player';
-import { dialOrder, stepStation as nextOnDial } from './lib/stations';
+import { dialOrder, findStation, stepStation as nextOnDial } from './lib/stations';
 import { playTuningStatic, stopTuningStatic } from './lib/tuning-static';
 import type { CatalogMinItem, NowPlaying, PublicStationInfo, ScheduleFile } from './lib/types';
 
@@ -153,18 +153,19 @@ export function useRadio(
   const lastRealRef = useRef(0);
   const now = useCallback(() => clock.now() - (live ? 0 : lagRef.current), [clock, live]);
 
-  /** Stations with something to play, in dial order (all of them if none has anything yet). */
-  const dial = useMemo(() => {
-    const all = dialOrder(data?.info.stations ?? []);
-    const onAir = all.filter((s) => !stationIsEmpty(data?.schedule, s.id));
-    return onAir.length ? onAir : all;
-  }, [data]);
+  /**
+   * Every station, in dial order: songs, then stories. Stations with nothing yet stay on the dial
+   * as "coming soon" (they start by themselves after the first upload); ◀ ▶ skip them.
+   */
+  const dial = useMemo(() => dialOrder(data?.info.stations ?? []), [data]);
+  const isEmpty = useCallback((id: string) => stationIsEmpty(data?.schedule, id), [data]);
   const station = useMemo(
     () =>
-      dial.find((s) => s.id === wanted) ??
-      dial.find((s) => s.id === data?.info.defaultStation) ??
+      findStation(dial, wanted) ??
+      findStation(dial, data?.info.defaultStation) ??
+      dial.find((s) => !isEmpty(s.id)) ??
       dial[0],
-    [dial, wanted, data],
+    [dial, wanted, data, isEmpty],
   );
   const empty = stationIsEmpty(data?.schedule, station?.id);
 
@@ -459,10 +460,10 @@ export function useRadio(
   /** ◀ ▶ buttons, arrow keys, media keys: next/previous station on the dial. */
   const stepStation = useCallback(
     (delta: number) => {
-      const target = nextOnDial(dial, station?.id, delta);
+      const target = nextOnDial(dial, station?.id, delta, isEmpty);
       if (target) tuneTo(target.id);
     },
-    [dial, station, tuneTo],
+    [dial, station, tuneTo, isEmpty],
   );
 
   const setVolume = useCallback(
@@ -499,6 +500,8 @@ export function useRadio(
     powerOn,
     powerOff,
     dial,
+    /** Has this station nothing to play yet ("coming soon")? */
+    isEmpty,
     tuneTo,
     stepStation,
     tuneFx,

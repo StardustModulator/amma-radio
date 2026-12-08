@@ -20,33 +20,38 @@ describe('the dial', () => {
   const order = dialOrder(activeStations(config));
   it('lists the configured stations in frequency order', () => {
     expect(order.map((s) => `${s.freq} ${s.id}`)).toEqual([
-      '88.6 mix',
-      '91.2 bhakti',
-      '93.8 telugu',
-      '96.4 hindi',
-      '99.0 english',
-      '101.6 spanish',
-      '104.2 french',
-      '106.8 katha',
+      '88.6 bhakti',
+      '90.2 telugu',
+      '91.8 hindi',
+      '93.4 english',
+      '95.0 spanish',
+      '96.6 french',
+      '99.4 stories-te',
+      '101.0 stories-hi',
+      '102.6 stories-en',
+      '104.2 stories-es',
+      '105.8 stories-fr',
     ]);
     // sorted numerically, not as text ("101.6" < "88.6" as strings)
     expect(dialOrder([...order].reverse()).map((s) => s.id)).toEqual(order.map((s) => s.id));
   });
   it('◀ ▶ step and wrap around', () => {
-    expect(stepStation(order, 'mix', 1)?.id).toBe('bhakti');
-    expect(stepStation(order, 'mix', -1)?.id).toBe('katha');
-    expect(stepStation(order, 'katha', 1)?.id).toBe('mix');
-    expect(stepStation(order, 'mix', 2)?.id).toBe('telugu');
-    expect(stepStation(order, undefined, 1)?.id).toBe('mix');
-    expect(stepStation([], 'mix', 1)).toBeUndefined();
+    expect(stepStation(order, 'bhakti', 1)?.id).toBe('telugu');
+    expect(stepStation(order, 'bhakti', -1)?.id).toBe('stories-fr');
+    expect(stepStation(order, 'stories-fr', 1)?.id).toBe('bhakti');
+    expect(stepStation(order, 'bhakti', 2)?.id).toBe('hindi');
+    expect(stepStation(order, 'french', 1)?.id).toBe('stories-te'); // songs → stories
+    expect(stepStation(order, undefined, 1)?.id).toBe('bhakti');
+    expect(stepStation([], 'bhakti', 1)).toBeUndefined();
   });
   it('skips stations with nothing on air (unless all are empty)', () => {
-    const full = new Set(['mix', 'bhakti', 'spanish', 'katha']);
+    const full = new Set(['bhakti', 'telugu', 'spanish', 'stories-te']);
     const empty = (id: string) => !full.has(id);
-    expect(stepStation(order, 'bhakti', 1, empty)?.id).toBe('spanish');
-    expect(stepStation(order, 'spanish', -1, empty)?.id).toBe('bhakti');
-    expect(stepStation(order, 'katha', 1, empty)?.id).toBe('mix');
-    expect(stepStation(order, 'mix', 1, () => true)?.id).toBe('bhakti');
+    expect(stepStation(order, 'telugu', 1, empty)?.id).toBe('spanish');
+    expect(stepStation(order, 'spanish', -1, empty)?.id).toBe('telugu');
+    expect(stepStation(order, 'spanish', 1, empty)?.id).toBe('stories-te');
+    expect(stepStation(order, 'stories-te', 1, empty)?.id).toBe('bhakti');
+    expect(stepStation(order, 'bhakti', 1, () => true)?.id).toBe('telugu');
   });
 });
 
@@ -62,11 +67,37 @@ describe('tuning static', () => {
 
 describe("Amma's channels (config/stations.json)", () => {
   const ctx = { channels: config.channels, playlists: [], membership: {}, overrides: {} };
-  it('the stories channel is always Telugu katha, even with song-like titles', () => {
-    for (const title of ['అగాధం లోకి', 'comedy track 2', 'Hindi song remix', 'FoodComedy 1']) {
-      const c = classifyVideo({ id: 'v', title, channelId: STORIES }, ctx);
-      expect([c.kind, c.lang], title).toEqual(['katha', 'te']);
+  const story = (title: string, desc?: string) => {
+    const c = classifyVideo({ id: 'v', title, channelId: STORIES, ...(desc ? { desc } : {}) }, ctx);
+    return [c.kind, c.lang];
+  };
+  it('the stories channel is all stories, Telugu unless a video says otherwise', () => {
+    // her Telugu skits often have English titles: still Telugu stories
+    for (const title of [
+      'అగాధం లోకి',
+      'comedy track 2',
+      'FoodComedy 1',
+      'clever boy',
+      'old is gold',
+      'solar cooking',
+      'young taatamma',
+      'aunty',
+      'happy new year',
+      'పెళ్లి పిలుపు Wedding Invitation',
+    ]) {
+      expect(story(title), title).toEqual(['katha', 'te']);
     }
+    expect(
+      story('clever boy', 'Welcome to Italian Of The East!\nItalian Of The East - Telugu.'),
+    ).toEqual(['katha', 'te']);
+  });
+  it('the stories channel: Hindi, English, Spanish and French stories when they say so', () => {
+    expect(story('Hindi song remix')).toEqual(['katha', 'hi']);
+    expect(story('चालाक लोमड़ी की कहानी')).toEqual(['katha', 'hi']);
+    expect(story('The Clever Crow | English Story')).toEqual(['katha', 'en']);
+    expect(story('The Clever Crow', 'Italian Of The East - English.')).toEqual(['katha', 'en']);
+    expect(story('El zorro astuto · cuento en español')).toEqual(['katha', 'es']);
+    expect(story('Le renard rusé · histoire en français')).toEqual(['katha', 'fr']);
   });
   it('the English channel is songs in English, Spanish or French', () => {
     const c = (title: string) => classifyVideo({ id: 'v', title, channelId: ENGLISH }, ctx);

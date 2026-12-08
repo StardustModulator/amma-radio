@@ -105,18 +105,34 @@ a {
   flex-direction: column;
   line-height: 1.15;
 }
-.nameplate__te {
-  font-family: var(--font-te-display);
-  font-size: clamp(1.35rem, 5vw, 2.1rem);
+.nameplate__name {
+  /* written exactly as "Amma FM": no capitals transform, no small caps */
+  font-family: var(--font-deco);
+  font-size: clamp(1.7rem, 7vw, 2.3rem);
   font-weight: 400;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  font-variant: normal;
+  line-height: 1.1;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
 }
-.nameplate__en {
-  font-family: var(--font-deco);
-  font-size: clamp(0.8rem, 2.6vw, 1rem);
-  letter-spacing: 0.18em;
-  font-variant: small-caps;
+.nameplate__tagline {
+  font-family: var(--font-te-display);
+  font-size: clamp(0.92rem, 3.6vw, 1.12rem);
   font-weight: 400;
+  letter-spacing: 0;
+  opacity: 0.9;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* ON AIR lamp */
@@ -277,18 +293,19 @@ a {
   font-size: 0.66rem;
 }
 .dial__station span {
-  font-weight: 700;
-}
-.dial__station--stories span {
-  color: #5a1f12;
+  font-size: 0.95rem;
+  line-height: 1.25;
 }
 .dial__station--empty {
-  opacity: 0.45;
+  opacity: 0.4;
+  filter: grayscale(0.7);
 }
 .dial__station--active {
+  z-index: 1;
   background: rgba(43, 29, 18, 0.82);
   color: var(--amber-1);
   opacity: 1;
+  filter: none;
 }
 @media (max-width: 560px) {
   .dial__station b {
@@ -296,7 +313,52 @@ a {
   }
   .dial__station {
     justify-content: center;
+    min-width: 22px;
+    padding: 3px 2px 2px;
   }
+  .dial__station span {
+    font-size: 0.8rem;
+  }
+}
+/* the two halves of the scale, printed above the ticks: ── పాటలు ──   ── కథలు ── */
+.dial__regions {
+  position: absolute;
+  left: 3.33%;
+  right: 3.33%;
+  top: 0;
+  height: 14px;
+  pointer-events: none;
+}
+.dial__region {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 14px;
+  font-family: var(--font-ui);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(43, 29, 18, 0.78);
+}
+.dial__region:lang(te) {
+  font-family: var(--font-te);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.dial__region::before,
+.dial__region::after {
+  content: '';
+  flex: 1;
+  min-width: 6px;
+  border-top: 1.5px solid rgba(43, 29, 18, 0.4);
+}
+.dial__region i {
+  font-style: normal;
+  white-space: nowrap;
 }
 .dial__head {
   display: grid;
@@ -1156,19 +1218,86 @@ a {
 .stations {
   min-width: 0;
 }
-.stations__title {
-  margin: 2px 4px 8px;
-  font-family: var(--font-ui);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+/* band tabs: Songs · Stories (the band switch of an old set) */
+.bandkeys {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
-.stations__title:lang(te) {
-  letter-spacing: 0;
+.bands {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 16px;
+  background: rgba(43, 29, 18, 0.1);
+  box-shadow: inset 0 1px 3px rgba(43, 29, 18, 0.25);
+}
+.band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
+}
+.band:hover:not(.band--open) {
+  background: rgba(255, 255, 255, 0.4);
+}
+.band--open {
+  background: linear-gradient(180deg, #4a2c1a, var(--walnut-900));
+  color: var(--amber-1);
+  box-shadow:
+    0 2px 0 #1b0f07,
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.band__icon {
+  font-size: 1.1rem;
+}
+.band__main {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.band__main[lang='te'] {
+  font-family: var(--font-te-display);
+  font-size: 1.12rem;
+  font-weight: 400;
+}
+.band__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.74rem;
+  opacity: 0.75;
+}
+.band__sub[lang='te'] {
   font-family: var(--font-te);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
+}
+/* lit on the tab whose station is playing, even when the other list is open */
+.band__lamp {
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.band__lamp--on {
+  background: #ff4d1a;
+  box-shadow: 0 0 8px 2px rgba(255, 77, 26, 0.7);
 }
 .keys {
   display: grid;
@@ -1286,6 +1415,24 @@ a {
 .key__sub[lang='te'] {
   font-family: var(--font-te);
   font-size: 0.8rem;
+}
+/* nothing uploaded yet: a quieter key that says "coming soon" */
+.key--soon:not(.key--down) {
+  background: linear-gradient(180deg, #f7f0e2, #ece0c6);
+  box-shadow:
+    0 2px 0 #cbb994,
+    inset 0 1px 0 #fff;
+}
+.key--soon:not(.key--down) .key__icon {
+  filter: grayscale(0.8);
+  opacity: 0.6;
+}
+.key--soon:not(.key--down) .key__main {
+  opacity: 0.65;
+}
+.key__sub--soon {
+  font-style: italic;
+  color: #8a5530;
 }
 
 .plate-btn {
@@ -1414,13 +1561,13 @@ a {
     flex-wrap: wrap;
     justify-content: center;
     align-items: baseline;
-    column-gap: 18px;
+    column-gap: 20px;
   }
-  .nameplate__te {
-    font-size: 1.85rem;
+  .nameplate__name {
+    font-size: 2.1rem;
   }
-  .nameplate__en {
-    font-size: 1.05rem;
+  .nameplate__tagline {
+    font-size: 1.15rem;
   }
   .power:hover {
     filter: brightness(1.12);
@@ -1545,6 +1692,10 @@ a {
   }
   .key:hover:not(.key--down) {
     transform: translateY(-1px);
+  }
+  /* the station column is narrow: the tabs show one language */
+  .band__sub {
+    display: none;
   }
   .keyhint {
     margin: auto 4px 0;

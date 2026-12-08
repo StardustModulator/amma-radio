@@ -1,7 +1,9 @@
 # Plan
 
-**Goal:** a free, server-less "real radio" for Amma's YouTube songs. Everyone shares one programme per
-station and every song plays from its first note (`?mode=live` keeps strict same-second sync);
+**Goal:** Amma FM, a free, server-less "real radio" for Amma's YouTube songs and stories: two lists
+(Songs: Bhakti, Telugu, Hindi, English, Spanish, French; Stories: Telugu, Hindi, English, Spanish, French),
+and whichever language is pressed plays everything in that language, on repeat. Everyone shares one
+programme per station and every song plays from its first note (`?mode=live` keeps strict same-second sync);
 **everything she uploads joins by itself** (videos and Shorts, on every channel); vintage
 valve-radio look; Telugu first.
 
@@ -17,10 +19,13 @@ valve-radio look; Telugu first.
    - decides **eligibility** (`src/lib/eligibility.ts`): Shorts ≥ `shortsSongMinSeconds` are songs, shorter
      ones are teasers, serial episodes always play, "can't tell yet" is `pending` and retried;
    - **classifies** (`src/lib/classify.ts`): kind (song/katha), language, bhakti + deity, serial; from
-     override > playlist > channel > title > description > channel default;
+     override > playlist > channel > title > description > channel default (a story's language must be
+     written; an all-English title alone doesn't make it English);
    - extends an **absolute wall-clock schedule** (`data/schedule.json`) 48 h ahead for every station in
      `config/stations.json` with the pure `buildSchedule()` (seeded shuffle per cycle or upload order for
-     `oldest-first` stations, new uploads first, never rewrites the next 10 min);
+     `oldest-first` stations, new uploads first, never rewrites the next 10 min; a station whose
+     definition changed is re-planned after that lock). `OFFLINE=1` skips YouTube and only re-sorts and
+     re-schedules the stored catalogue;
    - writes `data/health.json` + `radio-alert.md` (→ the "Radio needs attention" issue);
    - commits `data/*`, builds the site and uploads the Pages artifact. Job `deploy` (environment
      `github-pages`) publishes it, retrying once.
@@ -40,7 +45,7 @@ valve-radio look; Telugu first.
 ## Next
 
 - Phone-first extras: up next / recently played, sleep timer, share button, large-text mode.
-- Programme clock for Amma Mix (IST: bhakti mornings, deity of the day), festival/season songs.
+- Programme clock (IST: bhakti mornings, deity of the day), festival/season songs.
 - Her voice as a station ID between songs (not recorded yet).
 - Instant pickup: a small upload notifier (YouTube WebSub) calling the `repository_dispatch` trigger.
 

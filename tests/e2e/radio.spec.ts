@@ -55,11 +55,49 @@ const lastLoad = (page: import('@playwright/test').Page) =>
   });
 const key = (page: import('@playwright/test').Page, id: string) =>
   page.getByTestId('station-keys').locator(`[data-station="${id}"]`);
+const tab = (page: import('@playwright/test').Page, band: 'songs' | 'stories') =>
+  page.locator(`[role="tab"][data-band="${band}"]`);
+
+/** What each station should play, written out independently of the app's own matcher. */
+const BELONGS: Record<string, (c: MinItem) => boolean> = {
+  bhakti: (c) => c.kind === 'song' && c.category === 'bhakti',
+  telugu: (c) => c.kind === 'song' && c.lang === 'te',
+  hindi: (c) => c.kind === 'song' && c.lang === 'hi',
+  english: (c) => c.kind === 'song' && c.lang === 'en',
+  spanish: (c) => c.kind === 'song' && c.lang === 'es',
+  french: (c) => c.kind === 'song' && c.lang === 'fr',
+  'stories-te': (c) => c.kind === 'katha' && c.lang === 'te',
+  'stories-hi': (c) => c.kind === 'katha' && c.lang === 'hi',
+  'stories-en': (c) => c.kind === 'katha' && c.lang === 'en',
+  'stories-es': (c) => c.kind === 'katha' && c.lang === 'es',
+  'stories-fr': (c) => c.kind === 'katha' && c.lang === 'fr',
+};
+const SONGS = ['bhakti', 'telugu', 'hindi', 'english', 'spanish', 'french'];
+const STORIES = ['stories-te', 'stories-hi', 'stories-en', 'stories-es', 'stories-fr'];
+const FREQ: Record<string, string> = {
+  bhakti: '88.6',
+  telugu: '90.2',
+  hindi: '91.8',
+  english: '93.4',
+  spanish: '95.0',
+  french: '96.6',
+  'stories-te': '99.4',
+  'stories-hi': '101.0',
+  'stories-en': '102.6',
+  'stories-es': '104.2',
+  'stories-fr': '105.8',
+};
 
 test('loads, powers on, plays in a visible ≥200×200 picture window', async ({ page }) => {
   await page.goto('./');
-  await expect(page.locator('h1')).toContainText('Amruthadhara Radio');
-  await expect(page.locator('h1')).toContainText('అమృతధార రేడియో');
+  const h1 = page.locator('h1');
+  await expect(h1).toContainText('Amma FM');
+  await expect(h1).toContainText('అమ్మ తీయని కథలు & మృదు మధుర పాటలు');
+  // "Amma FM", written as a word: never shouted in capitals
+  await expect(page.locator('.nameplate__name')).toHaveText('Amma FM');
+  await expect(page.locator('.nameplate__name')).toHaveCSS('text-transform', 'none');
+  await expect(page.locator('.nameplate__name')).toHaveCSS('font-variant-caps', 'normal');
+  await expect(page).toHaveTitle(/^Amma FM/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'te');
   const lamp = page.getByTestId('onair');
   await expect(lamp).toHaveAttribute('data-on', 'false');
@@ -67,14 +105,16 @@ test('loads, powers on, plays in a visible ≥200×200 picture window', async ({
   await page.getByTestId('power').click();
   await expect(lamp).toHaveAttribute('data-on', 'true');
   await expect(page.getByTestId('now-title')).not.toHaveText(/^…?$/);
-  const loads = await page.evaluate(
-    () => (window as unknown as { __ytLoads: unknown[] }).__ytLoads,
-  );
-  expect(loads.length).toBeGreaterThan(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as unknown as { __ytLoads?: unknown[] }).__ytLoads?.length ?? 0),
+    )
+    .toBeGreaterThan(0);
 
-  // default station: Amma Mix at 88.6
-  await expect(page.getByTestId('needle')).toHaveAttribute('data-freq', '88.6');
-  await expect(key(page, 'mix')).toHaveAttribute('aria-pressed', 'true');
+  // default station: Bhakti songs at 88.6, in the Songs list
+  await expect(page.getByTestId('freq-value')).toHaveText('88.6');
+  await expect(key(page, 'bhakti')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tab(page, 'songs')).toHaveAttribute('aria-selected', 'true');
 
   // player window: ≥200×200 and nothing covers its centre
   const win = page.getByTestId('picture-window');
@@ -88,11 +128,11 @@ test('loads, powers on, plays in a visible ≥200×200 picture window', async ({
   });
   expect(topIsIframe).toBe('IFRAME');
 
-  // switch station with the TUNING knob's keyboard → Bhakti at 91.2
+  // switch station with the TUNING knob's keyboard → Telugu songs at 90.2
   await page.getByRole('slider', { name: /ట్యూనింగ్|TUNING/ }).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByTestId('needle')).toHaveAttribute('data-freq', '91.2');
-  await expect(key(page, 'bhakti')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('freq-value')).toHaveText('90.2');
+  await expect(key(page, 'telugu')).toHaveAttribute('aria-pressed', 'true');
 
   // English toggle
   await page
@@ -100,60 +140,140 @@ test('loads, powers on, plays in a visible ≥200×200 picture window', async ({
     .getByRole('button', { name: 'English' })
     .click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByTestId('station-name')).toContainText('Bhakti');
+  await expect(page.getByTestId('station-name')).toContainText('Telugu Songs');
+  await expect(tab(page, 'stories')).toContainText('Stories');
 });
 
 test('usable at 360px wide', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('./');
   await expect(page.getByTestId('station-keys')).toBeVisible();
+  await expect(tab(page, 'stories')).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test('one key per station with songs; each key plays only its own songs', async ({ page }) => {
+test('two lists: 6 song languages and 5 story languages, a key for each', async ({ page }) => {
   await page.goto('./');
   const cat = await catalog(page);
-  const keys = page.getByTestId('station-keys').getByRole('button');
-  const ids = await keys.evaluateAll((els) => els.map((e) => e.getAttribute('data-station')));
-  // stations with nothing to play yet (French) are hidden until her first upload
-  expect(ids).toContain('mix');
-  expect(ids).toContain('bhakti');
-  expect(ids).toContain('spanish');
-  if (!cat.some((c) => c.lang === 'fr')) expect(ids).not.toContain('french');
+  const ids = () =>
+    page
+      .getByTestId('station-keys')
+      .getByRole('button')
+      .evaluateAll((els) => els.map((e) => e.getAttribute('data-station')));
+  await expect(page.getByRole('tab')).toHaveCount(2);
+  expect(await ids()).toEqual(SONGS);
+  await tab(page, 'stories').click();
+  await expect(tab(page, 'stories')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('station-keys')).toHaveAttribute('data-band', 'stories');
+  expect(await ids()).toEqual(STORIES);
 
+  // a language with nothing yet is a dimmed "coming soon" key, not a missing one
+  const emptiness = async (list: string[]) => {
+    for (const id of list)
+      await expect(key(page, id), id).toHaveAttribute(
+        'data-empty',
+        String(!cat.some(BELONGS[id]!)),
+      );
+  };
+  await emptiness(STORIES);
+  await tab(page, 'songs').click();
+  await emptiness(SONGS);
+
+  // the tabs work from the keyboard (← →), as a tab list should
+  await tab(page, 'songs').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(tab(page, 'stories')).toBeFocused();
+  await expect(tab(page, 'stories')).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('ArrowLeft');
+  await expect(tab(page, 'songs')).toHaveAttribute('aria-selected', 'true');
+});
+
+test('every language plays everything in that language, and nothing else', async ({ page }) => {
+  await page.goto('./');
+  const cat = await catalog(page);
+  const schedule = await page.evaluate(
+    async () =>
+      (await (await fetch('data/schedule.json')).json()) as {
+        stations: Record<string, { slots: { id: string }[] }>;
+      },
+  );
+  for (const id of [...SONGS, ...STORIES]) {
+    const want = new Set(cat.filter(BELONGS[id]!).map((c) => c.id));
+    const aired = new Set((schedule.stations[id]?.slots ?? []).map((s) => s.id));
+    // all of them come round (the schedule runs two days ahead, so every one fits)…
+    expect(
+      [...want].filter((v) => !aired.has(v)),
+      `${id}: never aired`,
+    ).toEqual([]);
+    // …and only them
+    expect(
+      [...aired].filter((v) => !want.has(v)),
+      `${id}: does not belong`,
+    ).toEqual([]);
+  }
+
+  // pressing a key tunes that station, and what loads belongs to it
   await page.getByTestId('power').click();
   await expect(page.getByTestId('onair')).toHaveAttribute('data-on', 'true');
-
-  const cases: [string, string, (c: MinItem) => boolean][] = [
-    ['spanish', '101.6', (c) => c.kind === 'song' && c.lang === 'es'],
-    ['bhakti', '91.2', (c) => c.kind === 'song' && c.category === 'bhakti'],
-    ['telugu', '93.8', (c) => c.kind === 'song' && c.lang === 'te' && c.category === 'general'],
-    ['english', '99', (c) => c.kind === 'song' && c.lang === 'en'],
-    ['katha', '106.8', (c) => c.kind === 'katha'],
-  ];
-  for (const [id, freq, belongs] of cases) {
-    const allowed = new Set(cat.filter(belongs).map((c) => c.id));
-    expect(allowed.size, id).toBeGreaterThan(0);
+  const playable = [...SONGS, ...STORIES].filter((id) => cat.some(BELONGS[id]!));
+  expect(playable).toContain('telugu');
+  expect(playable).toContain('stories-te');
+  for (const id of playable) {
+    await tab(page, SONGS.includes(id) ? 'songs' : 'stories').click();
+    const allowed = new Set(cat.filter(BELONGS[id]!).map((c) => c.id));
     await key(page, id).click();
     await expect(key(page, id)).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('needle')).toHaveAttribute('data-freq', freq);
+    await expect(page.getByTestId('freq-value')).toHaveText(FREQ[id]!);
     await expect(page.getByTestId('coming-soon')).toHaveCount(0);
     await expect
       .poll(async () => allowed.has((await lastLoad(page)) ?? ''), { message: id })
       .toBe(true);
   }
-  // remembered for next time
+  // remembered for next time, with its list open
   await page.reload();
-  await expect(page.getByTestId('needle')).toHaveAttribute('data-freq', '106.8');
+  const last = playable[playable.length - 1]!;
+  await expect(page.getByTestId('freq-value')).toHaveText(FREQ[last]!);
+  await expect(tab(page, SONGS.includes(last) ? 'songs' : 'stories')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});
+
+test('a language with nothing yet says "coming soon" and plays nothing', async ({ page }) => {
+  await page.goto('./');
+  const cat = await catalog(page);
+  const empty = [...SONGS, ...STORIES].find((id) => !cat.some(BELONGS[id]!));
+  test.skip(!empty, 'every language has something on air');
+  await page.getByTestId('power').click();
+  await expect(page.getByTestId('onair')).toHaveAttribute('data-on', 'true');
+  await tab(page, SONGS.includes(empty!) ? 'songs' : 'stories').click();
+  const before = await page.evaluate(
+    () => ((window as unknown as { __ytLoads?: unknown[] }).__ytLoads ?? []).length,
+  );
+  await key(page, empty!).click();
+  await expect(key(page, empty!)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('coming-soon')).toBeVisible();
+  await page.waitForTimeout(700);
+  const after = await page.evaluate(
+    () => ((window as unknown as { __ytLoads?: unknown[] }).__ytLoads ?? []).length,
+  );
+  expect(after).toBe(before);
 });
 
 test('a shared link opens on its station', async ({ page }) => {
   await page.goto('./?station=spanish');
-  await expect(page.getByTestId('freq-value')).toHaveText('101.6');
+  await expect(page.getByTestId('freq-value')).toHaveText('95.0');
   await expect(key(page, 'spanish')).toHaveAttribute('aria-pressed', 'true');
+  // old links keep working: ?station=katha → Telugu stories, ?station=mix → Bhakti
+  await page.goto('./?station=katha');
+  await expect(page.getByTestId('freq-value')).toHaveText('99.4');
+  await expect(tab(page, 'stories')).toHaveAttribute('aria-selected', 'true');
+  await expect(key(page, 'stories-te')).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('./?station=mix');
+  await expect(page.getByTestId('freq-value')).toHaveText('88.6');
 });
 
 test('the #status page shows what the last refresh saw', async ({ page }) => {
@@ -161,7 +281,8 @@ test('the #status page shows what the last refresh saw', async ({ page }) => {
   const status = page.getByTestId('status-page');
   await expect(status).toBeVisible();
   await expect(status).toContainText('Last checked');
-  await expect(status).toContainText('Amma Mix');
+  await expect(status).toContainText('Bhakti Songs');
+  await expect(status).toContainText('Telugu Stories');
   await expect(status).toContainText('Aria Amruth Songs');
   await status.getByRole('link', { name: /Back to the radio|రేడియోకి/ }).click();
   await expect(page.getByTestId('power')).toBeVisible();
@@ -208,6 +329,7 @@ test('changes station like a real radio: ◀ ▶, arrow keys, dial markers, keys
   const bursts = () => page.evaluate(() => (window as unknown as { __static: number }).__static);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('./');
+  const cat = await catalog(page);
   await page.getByTestId('station-next').click(); // OFF: needle moves, no static
   await page.waitForTimeout(100);
   expect(await bursts()).toBe(0);
@@ -221,31 +343,45 @@ test('changes station like a real radio: ◀ ▶, arrow keys, dial markers, keys
   await page.waitForTimeout(800);
   await page.getByTestId('station-prev').click();
 
-  // ▶ walks every station on the dial and wraps around
-  const onDial = await page
-    .getByTestId('station-keys')
-    .getByRole('button')
-    .evaluateAll((els) => els.length);
+  // ▶ walks every station that has something on air, across both lists, and wraps around
+  const onAir = [...SONGS, ...STORIES].filter((id) => cat.some(BELONGS[id]!));
   const seen: string[] = [];
-  for (let i = 0; i < onDial + 1; i++) {
+  for (let i = 0; i < onAir.length + 1; i++) {
     await page.getByTestId('station-next').click();
     await expect(page.getByTestId('dial')).toHaveAttribute('data-tuning', 'true');
-    seen.push((await page.getByTestId('freq-value').textContent()) ?? '');
+    const f = (await page.getByTestId('freq-value').textContent()) ?? '';
+    seen.push(f);
+    // the open list follows the station: a story station opens the Stories tab
+    const story = STORIES.some((id) => FREQ[id] === f);
+    await expect(tab(page, story ? 'stories' : 'songs')).toHaveAttribute('aria-selected', 'true');
   }
-  expect(seen).toContain('106.8'); // Katha, the last station
-  expect(seen[seen.length - 1]).toBe('91.2'); // wrapped past Mix back to Bhakti
-  expect(new Set(seen).size).toBe(onDial);
+  const freqs = onAir.map((id) => FREQ[id]);
+  expect(seen.slice(0, onAir.length)).toEqual([...freqs.slice(1), freqs[0]]);
+  expect(seen[onAir.length]).toBe(freqs[1]); // wrapped round past Bhakti
 
   // a dial marker tunes the station and its key follows
   await page.locator('.dial__stations [data-station="hindi"]').click();
   await expect(key(page, 'hindi')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('freq-value')).toHaveText('96.4');
+  await expect(page.getByTestId('freq-value')).toHaveText('91.8');
 
   // ← → anywhere on the page
   await page.locator('body').click({ position: { x: 5, y: 5 } });
   await page.keyboard.press('ArrowLeft');
   await expect(key(page, 'telugu')).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('ArrowRight');
+  await expect(key(page, 'hindi')).toHaveAttribute('aria-pressed', 'true');
+
+  // digits pick from the open list: 1 = Bhakti in Songs, 1 = Telugu stories in Stories
+  await page.keyboard.press('1');
+  await expect(key(page, 'bhakti')).toHaveAttribute('aria-pressed', 'true');
+  await tab(page, 'stories').click();
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press('1');
+  await expect(key(page, 'stories-te')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('freq-value')).toHaveText('99.4');
+  await tab(page, 'songs').click();
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press('3');
   await expect(key(page, 'hindi')).toHaveAttribute('aria-pressed', 'true');
 
   // tuning while OFF moves the needle silently (no player loads)

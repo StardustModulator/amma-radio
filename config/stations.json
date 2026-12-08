@@ -1,17 +1,17 @@
 {
-  "_README": "EDIT THIS FILE, then push. Anything still written as {{...}} is a placeholder and is ignored. New uploads on the channels below are found and sorted automatically (song or story, language, bhakti or not); you never list videos here. A station shows on the radio as soon as it has something to play.",
+  "_README": "EDIT THIS FILE, then push. Anything still written as {{...}} is a placeholder and is ignored. New uploads on the channels below are found and sorted automatically (song or story, language, bhakti or not); you never list videos here. Song stations are on the left of the dial, story stations on the right. A station with nothing to play yet shows as 'coming soon' and starts by itself after the first upload.",
   "stationName": {
-    "en": "Amruthadhara Radio",
-    "te": "అమృతధార రేడియో"
+    "en": "Amma FM",
+    "te": "Amma FM"
   },
   "tagline": {
-    "en": "Songs from Amma's heart, a never-ending stream",
-    "te": "అమ్మ మనసు పాటలు, ఆగని అమృతధార"
+    "en": "Amma's sweet stories & gentle, melodious songs",
+    "te": "అమ్మ తీయని కథలు & మృదు మధుర పాటలు"
   },
   "artistName": "Aria Amruth",
   "siteUrl": "https://stardustmodulator.github.io/amma-radio/",
   "timezone": "Asia/Kolkata",
-  "defaultStation": "mix",
+  "defaultStation": "bhakti",
   "channels": [
     {
       "id": "UC6ygpyydpFHCJK_KiXRUVNQ",
@@ -45,79 +45,209 @@
         "te": "ఆరియా అమృత్ తెలుగు కథలు"
       },
       "kind": "katha",
-      "language": "te",
+      "language": "auto",
       "rules": {
         "minSeconds": 5,
         "shortsSongMinSeconds": 5,
         "maxSeconds": 10800
       },
-      "_note": "Her stories and comedy channel: everything goes to the Katha station, including the short comedy skits (they are the content here, not teasers)."
+      "_note": "Her stories and comedy channel: everything here is a story, including the short comedy skits. Stories are Telugu unless the title or description says otherwise: write the language (English, Hindi, Spanish, French) in the title or description, or use Devanagari for Hindi.",
+      "defaultLanguage": "te"
     }
   ],
   "stations": [
     {
-      "id": "mix",
-      "freq": "88.6",
-      "icon": "🌅",
-      "label": { "en": "Amma Mix", "te": "అమ్మ పాటలు" },
-      "short": { "en": "MIX", "te": "అమ్మ" },
-      "match": { "kind": "song" }
-    },
-    {
       "id": "bhakti",
-      "freq": "91.2",
+      "freq": "88.6",
       "icon": "🙏",
-      "label": { "en": "Bhakti", "te": "భక్తి పాటలు" },
-      "short": { "en": "BHAKTI", "te": "భక్తి" },
-      "match": { "kind": "song", "category": "bhakti" }
+      "label": {
+        "en": "Bhakti Songs",
+        "te": "భక్తి పాటలు"
+      },
+      "short": {
+        "en": "BHAKTI",
+        "te": "భక్తి"
+      },
+      "match": {
+        "kind": "song",
+        "category": "bhakti"
+      },
+      "aliases": ["mix"]
     },
     {
       "id": "telugu",
-      "freq": "93.8",
+      "freq": "90.2",
       "icon": "🎵",
-      "label": { "en": "Telugu Songs", "te": "తెలుగు పాటలు" },
-      "short": { "en": "TE", "te": "తెలుగు" },
-      "match": { "kind": "song", "lang": "te", "category": "general" }
+      "label": {
+        "en": "Telugu Songs",
+        "te": "తెలుగు పాటలు"
+      },
+      "short": {
+        "en": "TE",
+        "te": "తెలుగు"
+      },
+      "match": {
+        "kind": "song",
+        "lang": "te"
+      }
     },
     {
       "id": "hindi",
-      "freq": "96.4",
+      "freq": "91.8",
       "icon": "🪔",
-      "label": { "en": "Hindi Songs", "te": "హిందీ పాటలు" },
-      "short": { "en": "HI", "te": "హిందీ" },
-      "match": { "kind": "song", "lang": "hi" }
+      "label": {
+        "en": "Hindi Songs",
+        "te": "హిందీ పాటలు"
+      },
+      "short": {
+        "en": "HI",
+        "te": "హిందీ"
+      },
+      "match": {
+        "kind": "song",
+        "lang": "hi"
+      }
     },
     {
       "id": "english",
-      "freq": "99.0",
+      "freq": "93.4",
       "icon": "🎶",
-      "label": { "en": "English Songs", "te": "ఇంగ్లీష్ పాటలు" },
-      "short": { "en": "EN", "te": "EN" },
-      "match": { "kind": "song", "lang": "en" }
+      "label": {
+        "en": "English Songs",
+        "te": "ఇంగ్లీష్ పాటలు"
+      },
+      "short": {
+        "en": "EN",
+        "te": "EN"
+      },
+      "match": {
+        "kind": "song",
+        "lang": "en"
+      }
     },
     {
       "id": "spanish",
-      "freq": "101.6",
+      "freq": "95.0",
       "icon": "💃",
-      "label": { "en": "Spanish Songs", "te": "స్పానిష్ పాటలు" },
-      "short": { "en": "ES", "te": "ES" },
-      "match": { "kind": "song", "lang": "es" }
+      "label": {
+        "en": "Spanish Songs",
+        "te": "స్పానిష్ పాటలు"
+      },
+      "short": {
+        "en": "ES",
+        "te": "ES"
+      },
+      "match": {
+        "kind": "song",
+        "lang": "es"
+      }
     },
     {
       "id": "french",
-      "freq": "104.2",
+      "freq": "96.6",
       "icon": "🥐",
-      "label": { "en": "French Songs", "te": "ఫ్రెంచ్ పాటలు" },
-      "short": { "en": "FR", "te": "FR" },
-      "match": { "kind": "song", "lang": "fr" }
+      "label": {
+        "en": "French Songs",
+        "te": "ఫ్రెంచ్ పాటలు"
+      },
+      "short": {
+        "en": "FR",
+        "te": "FR"
+      },
+      "match": {
+        "kind": "song",
+        "lang": "fr"
+      }
     },
     {
-      "id": "katha",
-      "freq": "106.8",
+      "id": "stories-te",
+      "freq": "99.4",
       "icon": "📖",
-      "label": { "en": "Katha · Stories", "te": "కథలు" },
-      "short": { "en": "KATHA", "te": "కథ" },
-      "match": { "kind": "katha" },
+      "label": {
+        "en": "Telugu Stories",
+        "te": "తెలుగు కథలు"
+      },
+      "short": {
+        "en": "TE",
+        "te": "తెలుగు"
+      },
+      "match": {
+        "kind": "katha",
+        "lang": "te"
+      },
+      "order": "oldest-first",
+      "aliases": ["katha"]
+    },
+    {
+      "id": "stories-hi",
+      "freq": "101.0",
+      "icon": "🏮",
+      "label": {
+        "en": "Hindi Stories",
+        "te": "హిందీ కథలు"
+      },
+      "short": {
+        "en": "HI",
+        "te": "హిందీ"
+      },
+      "match": {
+        "kind": "katha",
+        "lang": "hi"
+      },
+      "order": "oldest-first"
+    },
+    {
+      "id": "stories-en",
+      "freq": "102.6",
+      "icon": "📚",
+      "label": {
+        "en": "English Stories",
+        "te": "ఇంగ్లీష్ కథలు"
+      },
+      "short": {
+        "en": "EN",
+        "te": "EN"
+      },
+      "match": {
+        "kind": "katha",
+        "lang": "en"
+      },
+      "order": "oldest-first"
+    },
+    {
+      "id": "stories-es",
+      "freq": "104.2",
+      "icon": "🌵",
+      "label": {
+        "en": "Spanish Stories",
+        "te": "స్పానిష్ కథలు"
+      },
+      "short": {
+        "en": "ES",
+        "te": "ES"
+      },
+      "match": {
+        "kind": "katha",
+        "lang": "es"
+      },
+      "order": "oldest-first"
+    },
+    {
+      "id": "stories-fr",
+      "freq": "105.8",
+      "icon": "🗼",
+      "label": {
+        "en": "French Stories",
+        "te": "ఫ్రెంచ్ కథలు"
+      },
+      "short": {
+        "en": "FR",
+        "te": "FR"
+      },
+      "match": {
+        "kind": "katha",
+        "lang": "fr"
+      },
       "order": "oldest-first"
     }
   ],
