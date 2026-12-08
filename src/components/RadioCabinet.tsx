@@ -8,13 +8,9 @@ import { Marquee } from './Marquee';
 import { OnAirLamp } from './OnAirLamp';
 import { PictureWindow } from './PictureWindow';
 import { PowerSwitch } from './PowerSwitch';
-import { TuningDial, type Band } from './TuningDial';
+import { StationKeys } from './StationKeys';
+import { TuningDial } from './TuningDial';
 import { VuMeter } from './VuMeter';
-import { ModeSwitch } from './ModeSwitch';
-import { PushButtonRow } from './PushButtonRow';
-import { LANG_NATIVE, MOOD_LABEL, mainStationOf, selectStation } from '../lib/stations';
-import { stationIsEmpty } from '../useRadio';
-import { MOODS, type LangCode, type Mood } from '../lib/types';
 
 const LS_LANG = 'amma-radio:lang';
 
@@ -81,13 +77,6 @@ export function RadioCabinet() {
     : undefined;
   const title = track?.item?.title ?? '';
   const nextTitle = track?.nextItem?.title ?? '';
-  // es/fr Stories borrow the English stories channel until they have their own videos.
-  const borrowed = !!(
-    track?.item?.lang &&
-    r.station?.lang &&
-    !r.station.mood &&
-    track.item.lang !== r.station.lang
-  );
   const left = track ? Math.max(0, (track.np.endsAt - r.clock.now()) / 1000) : 0;
   const playing =
     r.powered && (r.status === 'playing' || r.status === 'ad' || r.status === 'tuning');
@@ -100,28 +89,15 @@ export function RadioCabinet() {
     ? `${tr('te', 'nowPlaying')} · ${tr('en', 'nowPlaying')}: ${title}${nextTitle ? `  ·  ${tr('te', 'next')} / ${tr('en', 'next')}: ${nextTitle}` : ''}`
     : `${name.te} · ${name.en} — ${info?.tagline[lang] ?? ''}`;
 
-  const sched = r.data?.schedule;
-  const mainStation = mainStationOf(r.stations, r.station);
+  const other: Lang = lang === 'te' ? 'en' : 'te';
   const dialIndex = Math.max(
     0,
-    r.dial.findIndex((s) => s.id === mainStation?.id),
+    r.dial.findIndex((s) => s.id === r.station?.id),
   );
-  const isEmpty = (id: string) => stationIsEmpty(sched, id);
-  const bands: Band[] = (['songs', 'stories'] as const).map((m) => {
-    const fs = r.dial.filter((s) => s.mode === m).map((s) => Number(s.freq));
-    return {
-      id: m,
-      from: fs.length ? Math.min(...fs) - 0.6 : 88,
-      to: fs.length ? Math.max(...fs) + 0.6 : 88,
-      te: tr('te', m),
-      en: tr('en', m),
-    };
-  });
   const readout = {
     freq: r.station?.freq ?? '--.-',
-    band: `${tr('te', r.sel.mode)} · ${tr('en', r.sel.mode)}`,
-    name: r.station?.label[lang] ?? '',
-    sub: r.station?.lang ? LANG_NATIVE[r.station.lang] : undefined,
+    name: r.station ? `${r.station.icon ?? ''} ${r.station.label[lang]}`.trim() : '',
+    sub: r.station?.label[other],
   };
 
   // ← / → anywhere on the page change station (knobs/sliders keep their own arrows).
@@ -140,20 +116,6 @@ export function RadioCabinet() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-
-  const langOptions = r.langs.map((l) => ({
-    id: l,
-    label: LANG_NATIVE[l],
-    lang: l,
-    empty: stationIsEmpty(sched, selectStation(r.stations, r.sel.mode, l)?.id),
-  }));
-  const moodOptions = (['all', ...MOODS] as const).map((m) => ({
-    id: m,
-    label: MOOD_LABEL[m].te,
-    sub: MOOD_LABEL[m].en,
-    lang: 'te',
-    empty: stationIsEmpty(sched, selectStation(r.stations, 'stories', r.sel.lang, m)?.id),
-  }));
 
   let statusLine = '';
   if (r.status === 'loading') statusLine = L('loading');
@@ -196,35 +158,14 @@ export function RadioCabinet() {
 
         <div className="cabinet__face">
           <section className="cabinet__left">
-            <ModeSwitch
-              mode={r.sel.mode}
-              onChange={(mode) => r.select({ mode })}
-              groupLabel={L('mode')}
-              labels={{
-                songs: {
-                  te: tr('te', 'songs'),
-                  en: tr('en', 'songs'),
-                  tagTe: tr('te', 'songsTagline'),
-                  tagEn: tr('en', 'songsTagline'),
-                },
-                stories: {
-                  te: tr('te', 'stories'),
-                  en: tr('en', 'stories'),
-                  tagTe: tr('te', 'storiesTagline'),
-                  tagEn: tr('en', 'storiesTagline'),
-                },
-              }}
-            />
             <TuningDial
               stations={r.dial}
-              currentId={mainStation?.id}
+              currentId={r.station?.id}
               currentFreq={freq}
               powered={r.powered}
               lang={lang}
-              bands={bands}
               readout={readout}
               tuneFx={r.tuneFx}
-              isEmpty={isEmpty}
               onTune={r.tuneTo}
               onStep={r.stepStation}
               prevLabel={L('prevStation')}
@@ -244,7 +185,7 @@ export function RadioCabinet() {
                   type="button"
                   className="dial__hint"
                   onClick={() => void r.powerOn()}
-                  disabled={!r.stations.length}
+                  disabled={!r.dial.length}
                 >
                   <span lang="te">{tr('te', 'turnOn')}</span> ·{' '}
                   <span lang="en">{tr('en', 'turnOn')}</span>
@@ -266,23 +207,13 @@ export function RadioCabinet() {
                 </div>
               )}
             </TuningDial>
-            <PushButtonRow
-              options={langOptions}
-              value={r.sel.lang}
-              onChange={(id) => r.select({ lang: id as LangCode })}
-              groupLabel={L('contentLanguage')}
-              testId="lang-row"
+            <StationKeys
+              stations={r.dial}
+              currentId={r.station?.id}
+              lang={lang}
+              groupLabel={L('stations')}
+              onTune={r.tuneTo}
             />
-            {r.sel.mode === 'stories' ? (
-              <PushButtonRow
-                options={moodOptions}
-                value={r.sel.mood}
-                onChange={(id) => r.select({ mood: id as Mood | 'all' })}
-                groupLabel={L('moodLabel')}
-                small
-                testId="mood-row"
-              />
-            ) : null}
             <Marquee text={marquee} />
             {statusLine && r.powered && r.status !== 'empty' ? (
               <p className="status" role="status">
@@ -295,11 +226,6 @@ export function RadioCabinet() {
               </p>
             ) : null}
             {r.powered && track?.np.fallback ? <p className="status">{L('fallbackMode')}</p> : null}
-            {r.powered && borrowed ? (
-              <p className="status" data-testid="borrowed-note">
-                {L('fallbackStation')}
-              </p>
-            ) : null}
 
             <PictureWindow
               ref={windowRef}
@@ -384,6 +310,9 @@ export function RadioCabinet() {
           <button type="button" className="plate-btn" onClick={() => setAbout(true)}>
             {L('about')}
           </button>
+          <a className="statuslink" href="#status">
+            {L('statusLink')}
+          </a>
           <nav className="channels" aria-label={L('channels')}>
             {info?.channels.map((c) => (
               <a key={c.id} href={channelUrl(c)} target="_blank" rel="noopener">

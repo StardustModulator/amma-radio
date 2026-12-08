@@ -10,20 +10,39 @@ export interface Bilingual {
 export type IneligibleReason =
   'short' | 'too_short' | 'too_long' | 'live' | 'private' | 'not_embeddable' | 'denied' | 'removed';
 
+/** What a video is: a song, or a story / serial episode (Katha). */
+export type Kind = 'song' | 'katha';
+export type LangCode = 'te' | 'hi' | 'en' | 'es' | 'fr';
+/** Devotional (bhakti) or everything else. */
+export type Category = 'bhakti' | 'general';
+/** Which deity a bhakti song is about (used to order bhakti programmes). */
+export type Deity =
+  'shiva' | 'devi' | 'vishnu' | 'rama' | 'krishna' | 'ganesha' | 'ayyappa' | 'hanuman' | 'sai';
+
+export const KINDS: readonly Kind[] = ['song', 'katha'];
+export const LANGS: readonly LangCode[] = ['te', 'hi', 'en', 'es', 'fr'];
+export const CATEGORIES: readonly Category[] = ['bhakti', 'general'];
+
 export interface CatalogItem {
   id: VideoId;
   channelId: string;
   title: string;
+  /** First few hundred characters of the YouTube description (a classification clue). */
+  desc?: string;
   publishedAt: string; // ISO
   durationSec: number;
   thumb: string;
+  /** Uploaded as a YouTube Short. */
+  short?: boolean;
   eligible: boolean;
   reason?: IneligibleReason;
   firstSeenAt: string; // ISO, drives "new upload" priority
   lastCheckedAt: string; // ISO
-  mode?: Mode;
+  kind?: Kind;
   lang?: LangCode;
-  moods?: Mood[];
+  category?: Category;
+  deity?: Deity;
+  /** How it was sorted (for debugging in data/catalog.json). */
   why?: string;
 }
 
@@ -34,9 +53,10 @@ export interface CatalogMinItem {
   channelId: string;
   durationSec: number;
   thumb: string;
-  mode?: Mode;
+  kind?: Kind;
   lang?: LangCode;
-  moods?: Mood[];
+  category?: Category;
+  deity?: Deity;
 }
 
 export interface Slot {
@@ -64,80 +84,77 @@ export interface StationState {
   aired: VideoId[];
 }
 
-export type Mode = 'songs' | 'stories';
-export type LangCode = 'te' | 'hi' | 'en' | 'es' | 'fr';
-export type Mood = 'emotional' | 'fearful' | 'heart-touching';
-
-export const MODES: readonly Mode[] = ['songs', 'stories'];
-export const LANGS: readonly LangCode[] = ['te', 'hi', 'en', 'es', 'fr'];
-export const MOODS: readonly Mood[] = ['emotional', 'fearful', 'heart-touching'];
-
 export interface ChannelConfig {
   id: string;
   handle?: string;
   label: Bilingual;
-  /** What this channel's uploads are by default (default: "songs"). */
-  mode?: Mode;
-  /** Language of uploads, or "auto" to detect from the title (default: "auto"). */
+  /** What this channel uploads: songs (default) or stories ("katha"). */
+  kind?: Kind;
+  /** Language of uploads, or "auto" to detect it from the title/description (default: "auto"). */
   language?: LangCode | 'auto';
   /** Language used when "auto" detection finds no clue (default: "te"). */
   defaultLanguage?: LangCode;
-  /** Treat uploads whose titles say story/కథ/कहानी… as Stories (default: true). */
-  detectStories?: boolean;
-  /**
-   * Every upload of this channel is `mode` — playlists and title clues cannot move it to the
-   * other mode (a per-video override in classification-overrides.json still can).
-   */
-  lockMode?: boolean;
   /** With language "auto": only these languages may be detected; anything else → defaultLanguage. */
   languages?: LangCode[];
-  /**
-   * Stations of this channel's mode in these languages play this channel's uploads
-   * (all languages) while they have nothing of their own, instead of "Coming soon".
-   */
-  fallbackFor?: LangCode[];
   /** Per-channel length limits (e.g. long stories), overriding rules.minSeconds/maxSeconds. */
-  rules?: Partial<Pick<Rules, 'minSeconds' | 'maxSeconds'>>;
+  rules?: Partial<Pick<Rules, 'minSeconds' | 'maxSeconds' | 'shortsSongMinSeconds'>>;
 }
 
-/** A YouTube playlist used as a source. Everything in it gets this mode/language/moods. */
+/** Optional: a YouTube playlist whose videos are always sorted this way. */
 export interface PlaylistConfig {
   id: string; // PL…
   label: Bilingual;
-  mode: Mode;
-  language: LangCode | 'auto';
-  moods?: Mood[];
+  kind?: Kind;
+  language?: LangCode | 'auto';
+  category?: Category;
 }
 
-/** Manual per-video corrections (config/classification-overrides.json). */
+/** Optional manual correction for one video (config/classification-overrides.json). */
 export interface ClassificationOverride {
-  mode?: Mode;
+  kind?: Kind;
   language?: LangCode;
-  moods?: Mood[];
+  category?: Category;
+  deity?: Deity;
   note?: string;
 }
 
 export interface Classification {
-  mode: Mode;
+  kind: Kind;
   lang: LangCode;
-  moods: Mood[];
-  /** How we decided (for debugging in data/catalog.json). */
+  category: Category;
+  deity?: Deity;
+  /** Video is an episode of a numbered series (e.g. "sri rama kadha 3"). */
+  serial: boolean;
   why: string;
+}
+
+/** Which videos a station plays. Every field that is set must match. */
+export interface StationMatch {
+  kind?: Kind;
+  lang?: LangCode;
+  category?: Category;
+  channels?: string[];
 }
 
 export interface StationConfig {
   id: string;
   freq: string;
   label: Bilingual;
-  /** Legacy channel filter (used when mode/lang are absent). */
-  channels: '*' | string[];
-  mode?: Mode;
-  lang?: LangCode;
-  mood?: Mood;
+  /** Short text for the dial marker. */
+  short: Bilingual;
+  icon?: string;
+  match: StationMatch;
+  /** "shuffle" (default) or "oldest-first" (serials play in upload order). */
+  order?: 'shuffle' | 'oldest-first';
 }
 
 export interface Rules {
+  /** Videos this short or shorter may be YouTube Shorts. */
   shortsMaxSeconds: number;
+  /** Shorts at least this long are full songs and are played. */
+  shortsSongMinSeconds: number;
+  /** Episodes of a numbered series (e.g. "sri rama kadha 3") at least this long are played. */
+  serialMinSeconds: number;
   probeShortsUrl: boolean;
   minSeconds: number;
   maxSeconds: number;
@@ -154,11 +171,11 @@ export interface StationsConfig {
   artistName: string;
   siteUrl?: string;
   timezone: string;
+  /** Station tuned in on a first visit. */
+  defaultStation?: string;
   channels: ChannelConfig[];
   playlists?: PlaylistConfig[];
-  /** Optional legacy list; when absent stations are generated (mode × language × mood). */
-  stations?: StationConfig[];
-  languages?: LangCode[];
+  stations: StationConfig[];
   rules: Rules;
 }
 
@@ -167,8 +184,8 @@ export interface PublicStationInfo {
   stationName: Bilingual;
   tagline: Bilingual;
   artistName: string;
+  defaultStation?: string;
   channels: ChannelConfig[];
-  playlists?: PlaylistConfig[];
   stations: StationConfig[];
 }
 
@@ -190,3 +207,25 @@ export interface StateFile {
 
 /** data/playlists.json: last known membership of each playlist source. */
 export type PlaylistMembership = Record<string, { ids: VideoId[]; fetchedAt: string }>;
+
+/** data/health.json: what the last refresh saw, for the status page and alerts. */
+export interface HealthFile {
+  generatedAt: string;
+  channels: ChannelHealth[];
+  stations: Record<string, number>;
+  /** Uploads YouTube lists that are not sorted yet → first noticed at (ISO). */
+  pending: Record<VideoId, { title: string; channelId: string; since: string }>;
+  alerts: string[];
+}
+
+export interface ChannelHealth {
+  id: string;
+  label: Bilingual;
+  source: 'api' | 'ytdlp' | 'rss-only' | 'none';
+  /** Last time the full upload list was read successfully (ISO). */
+  lastListedAt?: string;
+  listed: number;
+  onAir: number;
+  skipped: { id: VideoId; title: string; reason: IneligibleReason }[];
+  newest?: { id: VideoId; title: string; publishedAt: string; onAir: boolean };
+}

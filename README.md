@@ -1,168 +1,116 @@
-# 📻 AriaAmruth Radio · ఆరియా అమృత్ రేడియో
+# 📻 Amruthadhara Radio · అమృతధార రేడియో
 
-> ⚠️ **Temporary name.** "AriaAmruth Radio / ఆరియా అమృత్ రేడియో" is a placeholder until Amma picks the real
-> station name. Change it in [`config/stations.json`](config/stations.json).
+_Songs from Amma's heart, a never-ending stream · అమ్మ మనసు పాటలు, ఆగని అమృతధార_
 
 A 1950s valve-radio web app that plays Amma's YouTube songs **like real radio**: every listener hears the
-same song at the same second, it loops forever, and **new uploads join automatically** (usually within
-1–2 hours). No servers, no database, no cost — GitHub Actions + GitHub Pages.
+same song at the same second, it plays forever, and **everything she uploads joins by itself**: videos and
+Shorts, on all of her channels. Nobody lists songs anywhere. No servers, no database, no cost: GitHub
+Actions + GitHub Pages.
 
-**Live:** https://stardustmodulator.github.io/amma-radio/
+**Live:** https://stardustmodulator.github.io/amma-radio/ · **Health:** [`#status`](https://stardustmodulator.github.io/amma-radio/#status)
 
-![screenshot](docs/screenshot-songs-stories.png)
-
----
-
-## What Shiva still needs to fill in
-
-All in **one file: [`config/stations.json`](config/stations.json)**. Edit it on GitHub (pencil icon) and
-commit — the site rebuilds itself in ~2 minutes.
-
-| What                                       | Where in `config/stations.json`                 | Status                                                             |
-| ------------------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------ |
-| Station name (Telugu + English)            | `stationName.te`, `stationName.en`              | ⚠️ temporary: AriaAmruth Radio / ఆరియా అమృత్ రేడియో                      |
-| Telugu tagline                             | `tagline.te`                                    | ⚠️ temporary                                                       |
-| Artist name for the © line                 | `artistName`                                    | ⚠️ temporary: AriaAmruthSongs                                      |
-| Channel 1                                  | `channels[0]`                                   | ✅ AriaAmruthSongs — `UC6ygpyydpFHCJK_KiXRUVNQ` (@ariaamruthsongs) |
-| Her other channels                         | `channels[1…]` + a matching entry in `stations` | ❌ `{{CHANNEL_ID_2}}` placeholder (ignored until filled)           |
-| Telugu channel labels                      | `channels[].label.te`, `stations[].label.te`    | ⚠️ temporary                                                       |
-| Custom domain                              | DNS + repo settings (see below)                 | ❌ not set yet                                                     |
-| YouTube API key (optional but recommended) | repo secret `YOUTUBE_API_KEY`                   | ❌ not set — keyless mode is used                                  |
-
-Anything still written as `{{…}}` is treated as "not filled in" and ignored, so the site never breaks.
-
-### How to find a channel ID
-
-Open the channel → **About** → **Share channel** → **Copy channel ID** (starts with `UC`, 24 characters).
-Or view the page source of `https://www.youtube.com/@handle` and search for `"channelId"`.
-
-### Adding another channel
-
-```jsonc
-"channels": [
-  { "id": "UC6ygpyydpFHCJK_KiXRUVNQ", "handle": "@ariaamruthsongs", "label": { "en": "AriaAmruth Songs", "te": "ఆరియా అమృత్ పాటలు" },
-    "mode": "songs", "language": "auto", "defaultLanguage": "te", "detectStories": true },
-  { "id": "UCxxxxxxxxxxxxxxxxxxxxxx", "handle": "@her-story-channel", "label": { "en": "Amma's Stories", "te": "అమ్మ కథలు" },
-    "mode": "stories", "language": "auto", "defaultLanguage": "te" }
-]
-```
-
-- `mode`: what the channel's uploads are by default (`songs` or `stories`).
-- `language`: `te`, `hi`, `en`, `es`, `fr`, or `auto` (guess from each title).
-- `defaultLanguage`: used by `auto` when a title gives no clue.
-- `detectStories`: titles containing story / కథ / कहानी / historia / histoire go to Stories.
+![screenshot](docs/screenshot.png)
 
 ---
 
-## 🎵 Songs & 📖 Stories, in five languages
+## 📻 The stations
 
-The radio face has two big keys, **పాటలు SONGS** (_with heartful music_) and **కథలు STORIES**, and a
-row of push-buttons for **తెలుగు · हिन्दी · English · Español · Français**. In Stories there's also a
-mood row: **అన్నీ All · భావోద్వేగ Emotional · భయానక Fearful/Horror · హృదయాన్ని తాకే Heart-touching**.
+One big ivory key per station; the dial, the ◀ ▶ buttons, the TUNING knob and the ← → keys all tune too.
+A station appears on the radio as soon as it has something to play (French stays hidden until her first
+French song).
 
-Every combination is its own synced station with its own schedule, all on **one shared dial** like a
-real set: the **SONGS band** on the left (Telugu 88.6 · Hindi 90.4 · English 92.2 · Spanish 94.0 ·
-French 95.8 MHz) and the **STORIES band** on the right (98.2 · 100.0 · 101.8 · 103.6 · 105.4 MHz; story
-moods sit +0.4/+0.8/+1.2 MHz above their language). Stations with nothing yet show
-**త్వరలో · Coming soon** instead of breaking; a small grey dot on a button means "coming soon",
-green means "on air".
+| MHz   | Station                          | Plays                                                                                    |
+| ----- | -------------------------------- | ---------------------------------------------------------------------------------------- |
+| 88.6  | 🌅 అమ్మ పాటలు · Amma Mix (default) | every song, all languages                                                                |
+| 91.2  | 🙏 భక్తి పాటలు · Bhakti             | devotional songs, any language                                                           |
+| 93.8  | 🎵 తెలుగు పాటలు · Telugu Songs     | Telugu songs that are not bhakti                                                         |
+| 96.4  | 🪔 హిందీ పాటలు · Hindi Songs        | Hindi songs                                                                              |
+| 99.0  | 🎶 ఇంగ్లీష్ పాటలు · English Songs    | English songs                                                                            |
+| 101.6 | 💃 స్పానిష్ పాటలు · Spanish Songs     | Spanish songs                                                                            |
+| 104.2 | 🥐 ఫ్రెంచ్ పాటలు · French Songs      | French songs                                                                             |
+| 106.8 | 📖 కథలు · Katha                  | her stories and comedy channel + serials such as _Sri Rama Kadha 1, 2, 3…_, oldest first |
 
-### 📻 Changing station
+A link can open a station directly: `…/amma-radio/?station=bhakti` (ids: `mix bhakti telugu hindi english
+spanish french katha`). The radio also remembers the last station on each phone.
 
-- **◀ / ▶** beside the frequency window, the **TUNING** knob, the **← / →** keys, or the phone's
-  next/previous media buttons step through every station across both bands in dial order
-  (empty stations are skipped). Tapping a marker on the dial glass tunes straight to it.
-- Each change plays a short burst of tuning static (follows the VOLUME knob; silent when the set is off)
-  and the needle sweeps across the glass. The SONGS/STORIES keys and language buttons always follow the dial.
-- **POWER** is the big button on the top rail.
+Stations live in [`config/stations.json`](config/stations.json) → `stations`. Each one says what it
+`match`es (`kind`: song/katha, `lang`: te/hi/en/es/fr, `category`: bhakti/general, optional `channels`),
+so adding a station (say, a Shiva-only one later) is a few lines of JSON, no code.
 
-### 📖 Amma's story channels
+## 🤖 How a new upload reaches the radio (automatic)
 
-| Channel                                                                      | ID                         | Goes to                                                                                                                                                                   |
-| ---------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [@ariaamruthsongs](https://www.youtube.com/@ariaamruthsongs)                 | `UC6ygpyydpFHCJK_KiXRUVNQ` | Songs (language from the title)                                                                                                                                           |
-| [@uma-italianoftheeast](https://www.youtube.com/@uma-italianoftheeast)       | `UCRVSCAEXnJsDOn3yPQo3gPA` | **Telugu Stories** — every non-Short upload, never Songs (`lockMode`)                                                                                                     |
-| [@AriaAmruth-EnglishSongs](https://www.youtube.com/@AriaAmruth-EnglishSongs) | `UCQKMrYMfL82ZV2XNAM9IkAw` | **English Stories**; Spanish/French Stories when the title clearly says so. Spanish/French Stories play this channel while they have nothing of their own (`fallbackFor`) |
+Every hour (GitHub runs it a little irregularly) the **Radio — refresh, build & deploy** workflow:
 
-Channel options in `config/stations.json`: `mode`, `language` (or `auto`), `defaultLanguage`,
-`languages` (allowed languages for `auto`), `lockMode` (playlists/title clues can't move it to the other
-mode), `fallbackFor` (languages whose empty station borrows this channel), and `rules`
-(`minSeconds`/`maxSeconds` per channel — the story channels allow up to 3 hours). Shorts are always left out.
+1. reads the **complete** upload list of each channel in `config/stations.json` → `channels`, videos and
+   Shorts, plus each video's title and description;
+2. decides whether it can play:
+   - **Shorts of 60 s or more are songs** and play. Shorter Shorts are teasers/greetings and are skipped
+     (on the stories channel every comedy skit plays; that channel has its own `rules`).
+   - Numbered serial episodes (_sri rama kadha 3_, _part 2_, _భాగం 4_) always play, on Katha.
+   - Private, unembeddable, live/premiere and over-an-hour videos wait or are skipped.
+   - If YouTube won't say whether a short video is a Short, it is **not** dropped: it waits and is retried
+     every run (and shows on the status page).
+3. sorts it, from its title first and its description second:
+   - **song or katha**: the stories channel is katha; numbered serials are katha; everything else is a song;
+   - **language**: Telugu/Devanagari script, words like _Hindi song_ / _español_ / _chanson_, all-English
+     titles; otherwise the channel's default (Telugu for the songs channel, English for the English channel,
+     which only ever produces English/Spanish/French);
+   - **bhakti**: deity names in Telugu, Devanagari or her romanised spellings (_శివ, లలిత, బాలా త్రిపుర,
+     narayana, ayyappa, Srikrishnasong…_) or devotional words (_భక్తి, హారతి, శరణు, om namah…_) in the
+     title or the first line of the description (she writes e.g. _"Sri Bala Tripura Sundari Devi Bhakthi
+     Geetham"_ there);
+4. extends every station's 48-hour schedule (new uploads jump the queue), commits `data/`, rebuilds and
+   publishes the site;
+5. writes a health report and opens a **"Radio needs attention"** GitHub issue if anything has been stuck for
+   a day (an upload that hasn't reached the radio, or a channel that couldn't be read); the issue closes
+   itself when things are fine again.
 
-### ✅ Recommended: sort with YouTube playlists
+Every run re-checks everything, so changing a rule in `config/stations.json` re-sorts old uploads too, and
+if she renames a video it is re-sorted on the next run.
 
-The cleanest way for Amma to sort her work is **one YouTube playlist per shelf**, e.g.
-_Telugu Songs_, _Hindi Songs_, _Telugu Stories_, _Telugu Horror Stories_, _English Stories_…
-Add each playlist to `config/stations.json` once:
+### Got one wrong?
 
-```jsonc
-"playlists": [
-  { "id": "PLxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "label": { "en": "Telugu Stories", "te": "తెలుగు కథలు" },
-    "mode": "stories", "language": "te", "moods": [] },
-  { "id": "PLyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy", "label": { "en": "Telugu Horror Stories", "te": "తెలుగు భయానక కథలు" },
-    "mode": "stories", "language": "te", "moods": ["fearful"] },
-  { "id": "PLzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz", "label": { "en": "Hindi Songs", "te": "హిందీ పాటలు" },
-    "mode": "songs", "language": "hi" }
-]
+Each video in `data/catalog.json` has a `why` ("lang: title says es; bhakti: title names devi"). To correct
+one, add its video ID to [`config/classification-overrides.json`](config/classification-overrides.json):
+
+```json
+{ "VIDEO_ID": { "category": "bhakti", "deity": "devi", "language": "te", "kind": "song" } }
 ```
 
-- The playlist ID is the `list=` part of the playlist's URL (starts with `PL`).
-- From then on she just **adds a video to the right playlist in YouTube Studio**; the hourly job re-reads
-  every playlist and the video joins that station automatically (removing it from the playlist takes it out).
-- Playlists can be public or unlisted, but the videos themselves must be public and embeddable.
-- `moods` can be any of `emotional`, `fearful`, `heart-touching`.
+Any field may be left out. Overrides beat everything else. `rules.denyVideoIds` never plays a video;
+`rules.allowVideoIds` plays one even if it's short.
 
-### How a video is sorted (first match wins)
+### The status page
 
-0. **Locked channel** (`lockMode: true`): its `mode` (and fixed `language`) always win, except for
-   a manual override.
-1. **Manual override** in [`config/classification-overrides.json`](config/classification-overrides.json):
-   `"VIDEO_ID": { "mode": "stories", "language": "en", "moods": ["emotional"] }`
-2. **Playlist** it's in (above).
-3. **Title clues**: the words Telugu/Hindi/English/Spanish/French, then the script (Telugu script → Telugu,
-   Devanagari → Hindi, ñ/¿ → Spanish, ç/œ → French), then "all common English words" → English.
-   Story words (story, కథ, कहानी…) → Stories; mood words (horror, దెయ్యం, emotional, heart touching…) → moods.
-4. **Channel defaults** (`mode`, `defaultLanguage`).
+[`#status`](https://stardustmodulator.github.io/amma-radio/#status) shows the last check, every station's
+song count, and per channel: how it was read, what's on YouTube vs. on the radio, the newest upload and
+whether it's on air, what was skipped and why, and anything still waiting.
 
-Every decision is written to `data/catalog.json` (`mode`, `lang`, `moods`, and `why`), so you can see why a
-song landed where it did and fix it with an override.
+## 🔑 The YouTube API key
 
-## How new songs get in (two modes)
+The workflow reads the key from the secret **`Youtube_API_Key`** in the GitHub **environment**
+**`Youtube_API_Key`** (Settings → Environments). With the key every run reads exact durations, dates and
+descriptions from the official YouTube Data API (about 5 of the 10,000 free daily quota units per channel
+per run). The key is only used by the workflow; it never reaches the website (CI fails if it would).
 
-The hourly job ([`.github/workflows/radio.yml`](.github/workflows/radio.yml)) picks a mode automatically:
+Without a key the job falls back to a keyless listing (yt-dlp `--flat-playlist` + RSS + oEmbed). That
+works for most videos, but YouTube often asks cloud servers to "confirm you're not a bot", so new Shorts
+can wait until the key works. The status page says which one is in use ("Read via: YouTube Data API ✅").
 
-|               | **With `YOUTUBE_API_KEY`** (recommended)             | **Without a key** (current)                                                                                                                               |
-| ------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Finds uploads | YouTube Data API v3 (official)                       | `yt-dlp --flat-playlist` lists the channel's _Videos_ tab (IDs, titles, durations) + official RSS feed                                                    |
-| Shorts        | duration ≤ 180 s + Shorts-URL probe                  | anything on the channel's _Shorts_ tab is excluded (the _Videos_ tab never lists Shorts)                                                                  |
-| Embeddable?   | `status.embeddable`                                  | official oEmbed endpoint                                                                                                                                  |
-| Reliability   | very high; ~100–200 of 10,000 free daily quota units | depends on YouTube not blocking GitHub's servers. If it's blocked, the job logs a warning, **keeps the existing playlist playing**, and retries next hour |
-
-yt-dlp is used **only inside the GitHub Action to read public metadata** — it never downloads or streams
-audio/video, and nothing in the website uses it. Audio always plays through YouTube's official embedded player.
-
-### Add the `YOUTUBE_API_KEY` secret (10 minutes, free)
-
-1. Go to <https://console.cloud.google.com/> and sign in with any Google account.
-2. Top bar → project picker → **New project** → name it `amma-radio` → **Create**.
-3. **APIs & Services → Library** → search **YouTube Data API v3** → **Enable**.
-4. **APIs & Services → Credentials → + Create credentials → API key**. Copy it (starts with `AIza`).
-5. Click the new key → **API restrictions → Restrict key → YouTube Data API v3** → **Save**.
-   (Leave "Application restrictions" as _None_; the key is only used by GitHub Actions, never in the browser.)
-6. In GitHub: **this repo → Settings → Secrets and variables → Actions → New repository secret**
-   - Name: `YOUTUBE_API_KEY` - Value: the key → **Add secret**.
-7. **Actions → "Radio — refresh, build & deploy" → Run workflow** (tick _Re-crawl every upload_ once).
-
-No billing account is needed; the default free quota is 10,000 units/day and this uses ~1–2 % of it.
+To check it works: **Actions → Radio — refresh, build & deploy → latest run → "Which YouTube source?"**
+should say _Using the YouTube Data API key ✅_.
 
 ### Force a refresh
 
-**Actions → Radio — refresh, build & deploy → Run workflow.**
+**Actions → Radio — refresh, build & deploy → Run workflow** (tick _Re-check every upload_ for a full
+re-crawl). Something outside GitHub can also trigger it: `POST /repos/{owner}/{repo}/dispatches` with
+`{"event_type":"refresh"}`. That's the hook for a future instant "she just uploaded" notifier.
 
-### Exclude a song / include a short song
+## 🎙️ Later: Amma's own voice
 
-- `rules.denyVideoIds`: never play these video IDs.
-- `rules.allowVideoIds`: play these even if they're ≤ 180 s (overrides the Shorts/duration filters).
+The design leaves room for a station ID in her voice ("You're listening to Amruthadhara Radio…") played
+between songs. It isn't built yet: when she records one, it gets added as a short jingle slot in the
+schedule.
 
 ---
 
@@ -191,7 +139,9 @@ time ─────────────────────────
 
 - The job writes **absolute start times** (unix ms) 48 h ahead. Adding songs never shifts what's playing.
 - Each full pass is a **seeded shuffle** (same order for everyone), no immediate repeats across passes.
-- New uploads (first seen < 7 days ago) play next, right after the locked next-10-minutes.
+- New uploads (published and first seen < 7 days ago) play next, right after the locked next-10-minutes.
+  Stations marked `"order": "oldest-first"` (Katha) play in upload order instead, so serial episodes
+  stay in sequence.
 - The browser calibrates its clock from the HTTP `Date` header (3 samples, lowest round-trip), then every
   500 ms re-seeks if it drifts > 2 s. Ads (player duration ≠ song duration) pause the correction.
 - A video that errors (blocked/removed) is replaced for the rest of its slot by a **deterministic filler**
@@ -212,27 +162,27 @@ time ─────────────────────────
 - **Phones:** YouTube usually stops when the screen locks or the browser goes to the background. Lock-screen
   controls may not appear on every device. That's a platform limit, not a bug.
 - YouTube may show ads on monetized videos; the radio waits them out and re-syncs.
-- Keyless mode depends on yt-dlp; if YouTube blocks it, new songs wait until a key is added (old songs keep playing).
+- GitHub's hourly schedule is best-effort: a new upload usually appears within 1–3 hours.
 - Listeners are in sync to about ±1–2 s (HTTP `Date` header has 1-second resolution).
 
 ## Troubleshooting
 
-| Symptom                                           | Check                                                                                                                                                         |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Song is in the wrong language / mode              | `data/catalog.json` → its `why`; add a line to `config/classification-overrides.json`.                                                                        |
-| A station says "Coming soon / త్వరలో"               | Nothing is sorted into that mode + language (+ mood) yet. Add a playlist or an override.                                                                      |
-| New song not appearing                            | Actions → latest run log. Then `data/catalog.json` → find the ID → `reason` (`short`, `too_short`, `not_embeddable`, `private`, `live`, `denied`, `removed`). |
-| A real song ≤ 3 min is missing                    | Add its ID to `rules.allowVideoIds`.                                                                                                                          |
-| "yt-dlp listing failed" warnings                  | Add the `YOUTUBE_API_KEY` secret (above).                                                                                                                     |
-| Site shows old songs only / "Playing from memory" | The hourly job stopped — Actions → enable the workflow / Run workflow.                                                                                        |
-| Custom domain 404                                 | Did you set the `PAGES_BASE` variable to `/` and re-run?                                                                                                      |
+| Symptom                                           | Check                                                                                                     |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| A song is on the wrong station                    | `data/catalog.json` → its `why`; add it to `config/classification-overrides.json`.                        |
+| A new upload isn't on the radio                   | `#status` → the channel's _Not played_ / _Waiting_ lists say why (`short`, `private`, `not_embeddable`…). |
+| A real song under a minute is skipped             | Add its ID to `rules.allowVideoIds`, or lower `rules.shortsSongMinSeconds`.                               |
+| Status says "keyless listing"                     | The API key isn't reaching the workflow: check the `Youtube_API_Key` environment and its secret.          |
+| A "Radio needs attention" issue opened            | It lists exactly what is stuck; it closes itself once fixed.                                              |
+| Site shows old songs only / "Playing from memory" | The hourly job stopped: Actions → enable the workflow / Run workflow.                                     |
+| Custom domain 404                                 | Did you set the `PAGES_BASE` variable to `/` and re-run?                                                  |
 
 ## Development
 
 ```bash
 npm ci
 npm run dev            # http://localhost:5173/amma-radio/
-npm run refresh        # run the playlist job locally (needs yt-dlp on PATH or YOUTUBE_API_KEY in env)
+npm run refresh        # run the job locally (needs YOUTUBE_API_KEY in env, or yt-dlp on PATH)
 npm run lint && npm run typecheck && npm test
 npm run build && npx playwright install chromium && npm run test:e2e
 ```
@@ -248,4 +198,4 @@ See [`docs/PLAN.md`](docs/PLAN.md) for the architecture.
 - Knobs: [react-knob-headless](https://github.com/satelllte/react-knob-headless) (MIT).
 - Fonts: Limelight, Ramabhadra, Mandali, Courier Prime (Google Fonts, SIL OFL).
 - `public/sounds/static.mp3`: generated with ffmpeg for this project (CC0).
-- All songs © AriaAmruthSongs. Code: MIT.
+- All songs and stories © Aria Amruth. Code: MIT.

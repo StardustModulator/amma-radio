@@ -1,8 +1,8 @@
 import { hashString, seededShuffle } from './shuffle';
 import type {
+  Category,
+  Kind,
   LangCode,
-  Mode,
-  Mood,
   Rules,
   Slot,
   StationConfig,
@@ -13,9 +13,9 @@ import type {
 export interface ScheduleInput {
   id: VideoId;
   channelId: string;
-  mode?: Mode;
+  kind?: Kind;
   lang?: LangCode;
-  moods?: Mood[];
+  category?: Category;
   durationSec: number;
   publishedAt: string;
   firstSeenAt: string;
@@ -29,14 +29,15 @@ export const DAY = 86_400_000;
 
 export const emptyState = (): StationState => ({ cycleIndex: 0, remaining: [], aired: [] });
 
-type StationItem = Pick<ScheduleInput, 'channelId' | 'mode' | 'lang' | 'moods'>;
+type StationItem = Pick<ScheduleInput, 'channelId' | 'kind' | 'lang' | 'category'>;
 
-/** Does this video belong on this station? (mode/language/mood stations, or legacy channel filter) */
-export function stationIncludes(station: StationConfig, item: StationItem): boolean {
-  if (station.channels !== '*' && !station.channels.includes(item.channelId)) return false;
-  if (station.mode && (item.mode ?? 'songs') !== station.mode) return false;
-  if (station.lang && item.lang !== station.lang) return false;
-  if (station.mood && !(item.moods ?? []).includes(station.mood)) return false;
+/** Does this video belong on this station? Every field the station's `match` sets must agree. */
+export function stationIncludes(station: Pick<StationConfig, 'match'>, item: StationItem): boolean {
+  const m = station.match;
+  if (m.channels && !m.channels.includes(item.channelId)) return false;
+  if (m.kind && (item.kind ?? 'song') !== m.kind) return false;
+  if (m.lang && item.lang !== m.lang) return false;
+  if (m.category && (item.category ?? 'general') !== m.category) return false;
   return true;
 }
 
@@ -48,6 +49,15 @@ export function cycleOrder(
   ids: readonly VideoId[],
 ): VideoId[] {
   return seededShuffle([...ids].sort(), hashString(`${stationId}:${cycleIndex}`));
+}
+
+/** Serials: oldest upload first, so episodes play in the order she published them. */
+export function uploadOrder(
+  items: readonly Pick<ScheduleInput, 'id' | 'publishedAt'>[],
+): VideoId[] {
+  return [...items]
+    .sort((a, b) => a.publishedAt.localeCompare(b.publishedAt) || a.id.localeCompare(b.id))
+    .map((v) => v.id);
 }
 
 export function fallbackOrderFor(stationId: string, ids: readonly VideoId[]): VideoId[] {
@@ -62,8 +72,10 @@ export function fallbackOrderFor(stationId: string, ids: readonly VideoId[]): Vi
  *   so adding songs never changes what is playing now.
  * - Kept slots whose video became ineligible are dropped and the following future
  *   slots are re-packed so the schedule stays contiguous.
- * - New uploads (first seen within newUploadWindowDays, not yet aired this cycle) jump the queue.
- * - Otherwise each cycle is a seeded shuffle of all eligible songs (same for everyone).
+ * - New uploads (published and first seen within newUploadWindowDays, not yet aired this cycle)
+ *   jump the queue.
+ * - Otherwise each cycle is a seeded shuffle of all eligible songs (same for everyone), or, for
+ *   `order: "oldest-first"` stations (serials), the upload order.
  */
 export function buildSchedule(
   station: StationConfig,
@@ -111,11 +123,14 @@ export function buildSchedule(
   state.remaining = state.remaining.filter((id) => byId.has(id));
 
   // 2) priority queue: fresh uploads, newest first, inserted right after the locked window.
+  const ordered = station.order === 'oldest-first';
   const windowMs = rules.newUploadWindowDays * DAY;
   const newIds = eligible
     .filter(
       (v) =>
+        !ordered &&
         now - Date.parse(v.firstSeenAt) < windowMs &&
+        now - Date.parse(v.publishedAt) < windowMs &&
         !state.aired.includes(v.id) &&
         !keptIds.has(v.id),
     )
@@ -141,6 +156,7 @@ export function buildSchedule(
 
   const horizon = now + rules.horizonHours * HOUR;
   const eligibleIds = eligible.map((v) => v.id);
+  const serialOrder = ordered ? uploadOrder(eligible) : [];
   let lastId = out[out.length - 1]?.id;
   let guard = 0;
 
@@ -149,8 +165,10 @@ export function buildSchedule(
     if (++guard > 1_000_000) throw new Error('buildSchedule: runaway loop');
     if (state.remaining.length === 0) {
       state.cycleIndex += 1;
-      const order = cycleOrder(station.id, state.cycleIndex, eligibleIds);
-      if (order.length > 1 && order[0] === lastId) {
+      const order = ordered
+        ? [...serialOrder]
+        : cycleOrder(station.id, state.cycleIndex, eligibleIds);
+      if (!ordered && order.length > 1 && order[0] === lastId) {
         [order[0], order[1]] = [order[1] as VideoId, order[0] as VideoId];
       }
       state.remaining = order;

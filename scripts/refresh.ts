@@ -1,8 +1,10 @@
-// Hourly refresh job: discover uploads → update catalogue → extend schedules → write data/*.
-// Safe to re-run. Network failures only log warnings and keep the previous data,
-// so the radio never goes silent because of a bad run.
+// Refresh job: discover every upload → decide if it can play → sort it → extend schedules →
+// write data/* and a health report. Safe to re-run. Network failures only log warnings and keep
+// the previous data, so the radio never goes silent because of a bad run.
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { classifyVideo } from '../src/lib/classify';
+import { classifyVideo, isSerialEpisode } from '../src/lib/classify';
 import { activeChannels, activePlaylists, activeStations } from '../src/lib/config';
 import { classify, type ShortsProbe } from '../src/lib/eligibility';
 import {
@@ -11,19 +13,22 @@ import {
   fallbackOrderFor,
   HOUR,
   stationIncludes,
+  uploadOrder,
 } from '../src/lib/schedule';
 import type {
   CatalogItem,
-  ChannelConfig,
+  ChannelHealth,
+  HealthFile,
+  IneligibleReason,
   Rules,
   ScheduleFile,
   StateFile,
-  StationConfig,
 } from '../src/lib/types';
-import { loadAll, paths, writeJson, writeScheduleFile } from './io';
+import { loadAll, paths, readJson, writeJson, writeScheduleFile } from './io';
 import {
   apiGetVideos,
   apiListPlaylist,
+  apiListShortIds,
   apiListUploads,
   defaultExec,
   oembedStatus,
@@ -31,6 +36,7 @@ import {
   rssLatest,
   ytdlpListPlaylist,
   ytdlpListTab,
+  ytdlpVideoInfo,
   type ApiVideo,
   type ExecLike,
   type FetchLike,
@@ -47,40 +53,58 @@ export interface RefreshDeps {
   fullCrawl?: boolean;
   /** Use yt-dlp channel listing when there is no API key (or the API fails). Default true. */
   useYtDlp?: boolean;
+  /** Max per-video yt-dlp lookups per run (Shorts need one for their duration). Default 40. */
+  maxInfoLookups?: number;
   log?: (msg: string) => void;
   random?: () => number;
 }
 
+type Source = ChannelHealth['source'];
+
 export interface RefreshResult {
   added: string[];
   changed: string[];
-  source: Record<string, 'api' | 'ytdlp' | 'rss-only' | 'none'>;
-  /** video id → classification summary, e.g. "songs/te" */
+  source: Record<string, Source>;
+  /** video id → classification summary, e.g. "song/te/bhakti" */
   classes: Record<string, string>;
   warnings: string[];
+  health: HealthFile;
 }
 
 const thumbOf = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 const EPOCH_ISO = new Date(0).toISOString();
-const toIso = (s: string): string | undefined => {
-  const t = Date.parse(s);
+const toIso = (s: string | undefined): string | undefined => {
+  const t = Date.parse(s ?? '');
   return Number.isNaN(t) ? undefined : new Date(t).toISOString();
 };
+/** Reasons that depend only on our rules (re-evaluated every run, so rule changes apply). */
+const RULE_REASONS = new Set<IneligibleReason>(['short', 'too_short', 'too_long', 'denied']);
+const ALERT_AFTER_MS = 24 * HOUR;
 
 export async function refresh(deps: RefreshDeps): Promise<RefreshResult> {
   const log = deps.log ?? ((m: string) => console.log(m));
   const rand = deps.random ?? Math.random;
   const nowIso = new Date(deps.now).toISOString();
   const { config, catalog, state, schedule, membership, overrides } = loadAll(deps.root);
+  const p = paths(deps.root);
+  const prevHealth = readJson<HealthFile | null>(p.health, null);
   const nextMembership = { ...membership };
   const rules: Rules = config.rules;
   const byId = new Map(catalog.map((c) => [c.id, c]));
-  const result: RefreshResult = { added: [], changed: [], source: {}, classes: {}, warnings: [] };
+  const result: RefreshResult = {
+    added: [],
+    changed: [],
+    source: {},
+    classes: {},
+    warnings: [],
+    health: { generatedAt: nowIso, channels: [], stations: {}, pending: {}, alerts: [] },
+  };
   const warn = (m: string) => {
     result.warnings.push(m);
     log(`::warning::${m}`);
   };
   const checkedThisRun = new Set<string>();
+  let infoLookups = deps.maxInfoLookups ?? 40;
   // Per-channel length limits (e.g. 50-minute stories) on top of the global rules.
   const rulesFor = (channelId: string | undefined): Rules => {
     const ch = config.channels.find((c) => c.id === channelId);
@@ -92,30 +116,88 @@ export async function refresh(deps: RefreshDeps): Promise<RefreshResult> {
     if (!prev) result.added.push(item.id);
     else if (prev.eligible !== item.eligible || prev.reason !== item.reason)
       result.changed.push(item.id);
+    if (!item.reason) delete item.reason;
     byId.set(item.id, item);
     checkedThisRun.add(item.id);
   };
 
-  const fromApi = async (v: ApiVideo, channelId: string, bootstrap: boolean) => {
+  /** Store a video from the Data API. `shortIds` = the channel's Shorts, if known. */
+  const fromApi = async (
+    v: ApiVideo,
+    channelId: string,
+    bootstrap: boolean,
+    shortIds?: ReadonlySet<string>,
+  ) => {
     const prev = byId.get(v.id);
+    seenTitle.set(v.id, v.title);
+    const r = rulesFor(v.channelId || channelId);
     let probe: ShortsProbe = 'unknown';
-    if (v.durationSec <= rules.shortsMaxSeconds && !rules.allowVideoIds.includes(v.id)) {
-      if (prev && prev.reason !== 'short' && prev.eligible) probe = 'not_short';
-      else if (rules.probeShortsUrl) probe = await probeShort(deps.fetch, v.id);
-    }
-    const reason = classify(v, rulesFor(v.channelId || channelId), probe);
+    if (shortIds) probe = shortIds.has(v.id) ? 'short' : 'not_short';
+    else if (prev?.short !== undefined) probe = prev.short ? 'short' : 'not_short';
+    else if (
+      v.durationSec < r.shortsSongMinSeconds &&
+      v.durationSec <= r.shortsMaxSeconds &&
+      r.probeShortsUrl
+    )
+      probe = await probeShort(deps.fetch, v.id);
+    const reason = classify(v, r, probe, { serial: isSerialEpisode(v.title) });
+    if (reason === 'pending') return; // Short status unknown → decide next run
     upsert({
       id: v.id,
       channelId: v.channelId || channelId,
       title: v.title,
-      publishedAt: v.publishedAt,
+      desc: v.desc || prev?.desc || '',
+      publishedAt: toIso(v.publishedAt) ?? v.publishedAt,
       durationSec: v.durationSec,
       thumb: thumbOf(v.id),
+      ...(probe === 'unknown' ? {} : { short: probe === 'short' }),
       eligible: !reason,
       ...(reason ? { reason } : {}),
       firstSeenAt: prev?.firstSeenAt ?? (bootstrap ? EPOCH_ISO : nowIso),
       lastCheckedAt: nowIso,
     });
+  };
+
+  /** Store a video found without the API (yt-dlp listing + oEmbed). */
+  const fromKeyless = async (
+    v: { id: string; title: string; desc: string; durationSec: number; liveStatus: string | null },
+    channelId: string,
+    short: boolean,
+    publishedAt: string,
+    bootstrap: boolean,
+  ): Promise<boolean> => {
+    const prev = byId.get(v.id);
+    const embed = await oembedStatus(deps.fetch, v.id);
+    if (embed === 'unknown') return false; // retry next run
+    const live = v.liveStatus && v.liveStatus !== 'not_live' && v.liveStatus !== 'was_live';
+    const reason = classify(
+      {
+        id: v.id,
+        durationSec: v.durationSec,
+        embeddable: embed === 'ok',
+        privacyStatus: embed === 'gone' ? 'private' : 'public',
+        liveBroadcastContent: live ? 'live' : 'none',
+      },
+      rulesFor(channelId),
+      short ? 'short' : 'not_short',
+      { serial: isSerialEpisode(v.title) },
+    );
+    if (reason === 'pending') return false;
+    upsert({
+      id: v.id,
+      channelId,
+      title: v.title,
+      desc: v.desc || prev?.desc || '',
+      publishedAt,
+      durationSec: v.durationSec,
+      thumb: thumbOf(v.id),
+      short,
+      eligible: !reason,
+      ...(reason ? { reason } : {}),
+      firstSeenAt: prev?.firstSeenAt ?? (bootstrap ? EPOCH_ISO : nowIso),
+      lastCheckedAt: nowIso,
+    });
+    return true;
   };
 
   const channels = activeChannels(config);
@@ -129,26 +211,57 @@ export async function refresh(deps: RefreshDeps): Promise<RefreshResult> {
     );
   }
 
-  // ------------------------------------------------------------ 1+2. discover + enrich
+  /** What YouTube listed per channel this run (for coverage checks). */
+  const listedBy = new Map<string, Set<string>>();
+  /** Listed uploads that are deliberately not stored yet (upcoming premieres). */
+  const notYet = new Set<string>();
+  const listedAt: Record<string, string | undefined> = {};
+  /** Titles of everything seen this run (to name uploads that are still pending). */
+  const seenTitle = new Map<string, string>();
+
+  // ------------------------------------------------------------ 1. discover every upload
   for (const ch of channels) {
-    const known = new Set([...byId.values()].filter((c) => c.channelId === ch.id).map((c) => c.id));
-    const bootstrap = known.size === 0;
+    const known = [...byId.values()].filter((c) => c.channelId === ch.id);
+    const bootstrap = known.length === 0;
     result.source[ch.id] = 'none';
 
     if (deps.apiKey) {
       try {
-        const ids = await apiListUploads(
-          deps.fetch,
-          deps.apiKey,
-          ch.id,
-          known,
-          !!deps.fullCrawl || bootstrap,
+        const ids = await apiListUploads(deps.fetch, deps.apiKey, ch.id);
+        const shortIds = await apiListShortIds(deps.fetch, deps.apiKey, ch.id);
+        const listed = new Set(ids);
+        const fresh = ids.filter((id) => !byId.has(id));
+        // Details of EVERY listed upload, every run (1 quota unit per 50 videos): titles,
+        // descriptions, dates and privacy stay current, so a renamed video is re-sorted too.
+        for (const v of await apiGetVideos(deps.fetch, deps.apiKey, ids)) {
+          await fromApi(v, ch.id, bootstrap, shortIds);
+        }
+        // Known uploads that left the list were deleted or made private: confirm and drop.
+        const gone = known.filter((c) => c.eligible && !listed.has(c.id)).map((c) => c.id);
+        if (gone.length) {
+          const still = await apiGetVideos(deps.fetch, deps.apiKey, gone);
+          for (const v of still) await fromApi(v, ch.id, false, shortIds);
+          const back = new Set(still.map((v) => v.id));
+          for (const id of gone) {
+            const item = byId.get(id);
+            if (item && !back.has(id))
+              upsert({ ...item, eligible: false, reason: 'removed', lastCheckedAt: nowIso });
+          }
+        }
+        // Shorts status of uploads we already knew (lets rule changes re-sort them).
+        if (shortIds) {
+          for (const item of known) {
+            const s = shortIds.has(item.id);
+            if (listed.has(item.id) && item.short !== s)
+              byId.set(item.id, { ...byId.get(item.id)!, short: s });
+          }
+        }
+        log(
+          `[api] ${ch.id}: ${ids.length} uploads (${shortIds?.size ?? '?'} Shorts), ${fresh.length} new`,
         );
-        const fresh = ids.filter((id) => !byId.has(id) || deps.fullCrawl);
-        const vids = await apiGetVideos(deps.fetch, deps.apiKey, fresh);
-        for (const v of vids) await fromApi(v, ch.id, bootstrap);
-        log(`[api] ${ch.id}: ${ids.length} listed, ${fresh.length} new/re-crawled`);
         result.source[ch.id] = 'api';
+        listedBy.set(ch.id, listed);
+        listedAt[ch.id] = nowIso;
         continue;
       } catch (e) {
         warn(`YouTube Data API failed for ${ch.id} (${String(e)}); falling back to keyless path.`);
@@ -161,16 +274,39 @@ export async function refresh(deps: RefreshDeps): Promise<RefreshResult> {
     } catch (e) {
       warn(`RSS failed for ${ch.id}: ${String(e)}`);
     }
-    const rssById = new Map(
-      rss.map((r) => [r.id, { ...r, published: toIso(r.published) ?? nowIso }]),
-    );
+    const rssById = new Map(rss.map((r) => [r.id, { ...r, published: toIso(r.published) }]));
+    // Fill in descriptions for videos we already know (a better sorting clue).
+    for (const r of rss) {
+      const item = byId.get(r.id);
+      if (item && r.desc && !item.desc) byId.set(r.id, { ...item, desc: r.desc });
+    }
+
+    /**
+     * Publish date when YouTube's listing has none: RSS knows the latest ~15 uploads, so an upload
+     * missing from a readable feed (or found on the very first run) is an older one, never "new".
+     */
+    const guessPublished = (id: string, known?: string): string =>
+      rssById.get(id)?.published ??
+      known ??
+      byId.get(id)?.publishedAt ??
+      (bootstrap || rss.length ? EPOCH_ISO : nowIso);
 
     let videos: TabEntry[] | null = null;
+    let shorts: TabEntry[] | null = null;
     if (deps.useYtDlp !== false) {
       try {
         videos = await ytdlpListTab(deps.exec, ch.id, 'videos');
       } catch (e) {
-        warn(`yt-dlp listing failed for ${ch.id}: ${String(e).slice(0, 300)}`);
+        if (/does not have a videos tab/i.test(String(e))) videos = [];
+        else warn(`yt-dlp listing failed for ${ch.id}: ${String(e).slice(0, 300)}`);
+      }
+      if (videos) {
+        try {
+          shorts = await ytdlpListTab(deps.exec, ch.id, 'shorts');
+        } catch (e) {
+          if (/does not have a shorts tab/i.test(String(e))) shorts = [];
+          else warn(`yt-dlp Shorts listing failed for ${ch.id}: ${String(e).slice(0, 300)}`);
+        }
       }
     }
 
@@ -178,62 +314,80 @@ export async function refresh(deps: RefreshDeps): Promise<RefreshResult> {
       const waiting = rss.filter((r) => !byId.has(r.id));
       if (waiting.length) {
         warn(
-          `${waiting.length} new upload(s) seen in RSS for ${ch.id} (maybe Shorts) but durations are unavailable without yt-dlp or an API key; will retry next run.`,
+          `${waiting.length} new upload(s) seen in RSS for ${ch.id} but durations are unavailable without yt-dlp or an API key; will retry next run.`,
         );
       }
       result.source[ch.id] = rss.length ? 'rss-only' : 'none';
+      listedBy.set(ch.id, new Set(rss.map((r) => r.id)));
       continue;
     }
     result.source[ch.id] = 'ytdlp';
+    listedAt[ch.id] = nowIso;
 
-    let shortIds = new Set<string>();
-    try {
-      shortIds = new Set((await ytdlpListTab(deps.exec, ch.id, 'shorts')).map((s) => s.id));
-    } catch {
-      // Channel without a Shorts tab: fine, the Videos tab never lists Shorts anyway.
-    }
-
-    const listed = new Set(videos.map((v) => v.id));
+    // Regular uploads (the Videos tab never lists Shorts).
     for (const v of videos) {
       const prev = byId.get(v.id);
+      const rssEntry = rssById.get(v.id);
       if (prev && !deps.fullCrawl && prev.reason !== 'removed') {
-        if (prev.title !== v.title) byId.set(v.id, { ...prev, title: v.title });
+        if (prev.title !== v.title || prev.short !== false)
+          byId.set(v.id, { ...prev, title: v.title, short: false });
         continue;
       }
-      if (v.durationSec === null) continue; // upcoming premiere etc. → retry later
-      const embed = await oembedStatus(deps.fetch, v.id);
-      if (embed === 'unknown') continue; // retry next run
-      const live = v.liveStatus && v.liveStatus !== 'not_live' && v.liveStatus !== 'was_live';
-      const reason = classify(
-        {
-          id: v.id,
-          durationSec: v.durationSec,
-          embeddable: embed === 'ok',
-          privacyStatus: embed === 'gone' ? 'private' : 'public',
-          liveBroadcastContent: live ? 'live' : 'none',
-        },
-        rulesFor(ch.id),
-        shortIds.has(v.id) ? 'short' : 'not_short', // the Videos tab never lists Shorts
+      if (v.durationSec === null) {
+        if (v.liveStatus === 'is_upcoming') notYet.add(v.id);
+        continue; // upcoming premiere etc. → retry later
+      }
+      await fromKeyless(
+        { ...v, durationSec: v.durationSec, desc: rssEntry?.desc ?? '' },
+        ch.id,
+        false,
+        guessPublished(v.id),
+        bootstrap,
       );
-      upsert({
-        id: v.id,
-        channelId: ch.id,
-        title: v.title,
-        publishedAt: rssById.get(v.id)?.published ?? prev?.publishedAt ?? nowIso,
-        durationSec: v.durationSec,
-        thumb: thumbOf(v.id),
-        eligible: !reason,
-        ...(reason ? { reason } : {}),
-        firstSeenAt: prev?.firstSeenAt ?? (bootstrap ? EPOCH_ISO : nowIso),
-        lastCheckedAt: nowIso,
-      });
     }
-    log(`[ytdlp] ${ch.id}: ${videos.length} on Videos tab, ${shortIds.size} Shorts ignored`);
 
-    // Items that vanished from the Videos tab: confirm with oEmbed before dropping.
+    // Shorts: her songs too. The tab has no durations, so look each new one up once.
+    for (const s of shorts ?? []) {
+      const prev = byId.get(s.id);
+      if (prev && !deps.fullCrawl && prev.reason !== 'removed') {
+        if (!prev.short) byId.set(s.id, { ...prev, short: true });
+        continue;
+      }
+      if (infoLookups <= 0) continue; // the rest next run
+      infoLookups -= 1;
+      let info;
+      try {
+        info = await ytdlpVideoInfo(deps.exec, s.id);
+      } catch (e) {
+        log(`[ytdlp] could not read Short ${s.id} (${String(e).slice(0, 120)}); retry next run`);
+        continue;
+      }
+      if (info.durationSec === null) continue;
+      const rssEntry = rssById.get(s.id);
+      await fromKeyless(
+        {
+          id: s.id,
+          title: info.title || s.title,
+          desc: info.desc || rssEntry?.desc || '',
+          durationSec: info.durationSec,
+          liveStatus: info.liveStatus,
+        },
+        ch.id,
+        true,
+        guessPublished(s.id, info.publishedAt),
+        bootstrap,
+      );
+    }
+    log(`[ytdlp] ${ch.id}: ${videos.length} on Videos tab, ${shorts ? shorts.length : '?'} Shorts`);
+
+    // Items that vanished from both tabs: confirm with oEmbed before dropping.
+    const listed = new Set([...videos, ...(shorts ?? [])].map((v) => v.id));
+    for (const v of [...videos, ...(shorts ?? [])]) seenTitle.set(v.id, v.title);
+    listedBy.set(ch.id, listed);
     if (videos.length) {
       for (const item of [...byId.values()]) {
         if (item.channelId !== ch.id || !item.eligible || listed.has(item.id)) continue;
+        if (!shorts && item.short) continue; // Shorts tab unreadable: can't tell
         const embed = await oembedStatus(deps.fetch, item.id);
         if (embed === 'gone' || embed === 'not_embeddable') {
           upsert({
@@ -242,16 +396,14 @@ export async function refresh(deps: RefreshDeps): Promise<RefreshResult> {
             reason: embed === 'gone' ? 'removed' : 'not_embeddable',
             lastCheckedAt: nowIso,
           });
-        } else if (shortIds.has(item.id)) {
-          upsert({ ...item, eligible: false, reason: 'short', lastCheckedAt: nowIso });
         }
       }
     }
   }
 
-  // ------------------------------------------------------------ 2b. playlist sources
-  // Playlists sort videos into mode/language/moods (e.g. "Telugu Stories"). Membership is
-  // re-read in full every run so adding/removing a video in YouTube Studio is picked up.
+  // ------------------------------------------------------------ 2. optional playlist sources
+  // Playlists can force how their videos are sorted. Membership is re-read in full every run
+  // so adding/removing a video in YouTube Studio is picked up.
   for (const pl of playlists) {
     result.source[pl.id] = 'none';
     if (deps.apiKey) {
@@ -293,43 +445,28 @@ export async function refresh(deps: RefreshDeps): Promise<RefreshResult> {
     result.source[pl.id] = 'ytdlp';
     for (const v of entries) {
       if (byId.has(v.id) || v.durationSec === null) continue;
-      const embed = await oembedStatus(deps.fetch, v.id);
-      if (embed === 'unknown') continue;
-      let probe: ShortsProbe = 'not_short';
-      if (v.durationSec <= rules.shortsMaxSeconds && rules.probeShortsUrl) {
-        probe = await probeShort(deps.fetch, v.id);
-      }
-      const live = v.liveStatus && v.liveStatus !== 'not_live' && v.liveStatus !== 'was_live';
-      const reason = classify(
-        {
-          id: v.id,
-          durationSec: v.durationSec,
-          embeddable: embed === 'ok',
-          privacyStatus: embed === 'gone' ? 'private' : 'public',
-          liveBroadcastContent: live ? 'live' : 'none',
-        },
-        rulesFor(v.channelId),
-        probe,
+      const r = rulesFor(v.channelId);
+      const probe: ShortsProbe =
+        v.durationSec < r.shortsSongMinSeconds && v.durationSec <= r.shortsMaxSeconds
+          ? r.probeShortsUrl
+            ? await probeShort(deps.fetch, v.id)
+            : 'unknown'
+          : 'not_short';
+      if (probe === 'unknown' && v.durationSec < r.shortsSongMinSeconds) continue;
+      await fromKeyless(
+        { ...v, durationSec: v.durationSec, desc: '' },
+        v.channelId ?? '',
+        probe === 'short',
+        nowIso,
+        false,
       );
-      upsert({
-        id: v.id,
-        channelId: v.channelId ?? '',
-        title: v.title,
-        publishedAt: nowIso,
-        durationSec: v.durationSec,
-        thumb: thumbOf(v.id),
-        eligible: !reason,
-        ...(reason ? { reason } : {}),
-        firstSeenAt: nowIso,
-        lastCheckedAt: nowIso,
-      });
     }
     nextMembership[pl.id] = { ids: entries.map((e) => e.id), fetchedAt: nowIso };
     log(`[ytdlp] playlist ${pl.id}: ${entries.length} videos`);
   }
   // Forget membership of playlists that were removed from the config.
   for (const id of Object.keys(nextMembership)) {
-    if (!playlists.some((p) => p.id === id)) delete nextMembership[id];
+    if (!playlists.some((pl) => pl.id === id)) delete nextMembership[id];
   }
 
   // ------------------------------------------------------------ 3. re-check soon-to-air + random sample
@@ -380,14 +517,30 @@ export async function refresh(deps: RefreshDeps): Promise<RefreshResult> {
     }
   }
 
-  // denyVideoIds always wins, even for items already in the catalogue.
-  for (const item of byId.values()) {
-    if (rules.denyVideoIds.includes(item.id) && item.reason !== 'denied') {
-      upsert({ ...item, eligible: false, reason: 'denied' });
+  // ------------------------------------------------------------ 3b. apply the current rules
+  // Rule-based decisions (Shorts, length, deny list) are re-made every run from stored facts,
+  // so changing a rule in config/stations.json re-sorts old uploads too.
+  for (const item of [...byId.values()]) {
+    if (!item.eligible && !(item.reason && RULE_REASONS.has(item.reason))) continue;
+    const reason = classify(
+      {
+        id: item.id,
+        durationSec: item.durationSec,
+        embeddable: true,
+        privacyStatus: 'public',
+        liveBroadcastContent: 'none',
+      },
+      rulesFor(item.channelId),
+      item.short === undefined ? 'unknown' : item.short ? 'short' : 'not_short',
+      { serial: isSerialEpisode(item.title) },
+    );
+    if (reason === 'pending') continue;
+    if (item.eligible !== !reason || item.reason !== reason) {
+      upsert({ ...item, eligible: !reason, ...(reason ? { reason } : { reason: undefined }) });
     }
   }
 
-  // ------------------------------------------------------------ 3b. classify (mode / language / moods)
+  // ------------------------------------------------------------ 3c. sort: kind / language / bhakti
   const ctx = {
     channels: config.channels,
     playlists,
@@ -396,8 +549,17 @@ export async function refresh(deps: RefreshDeps): Promise<RefreshResult> {
   };
   for (const item of [...byId.values()]) {
     const c = classifyVideo(item, ctx);
-    byId.set(item.id, { ...item, mode: c.mode, lang: c.lang, moods: c.moods, why: c.why });
-    result.classes[item.id] = `${c.mode}/${c.lang}${c.moods.length ? `/${c.moods.join('+')}` : ''}`;
+    const next: CatalogItem = {
+      ...item,
+      kind: c.kind,
+      lang: c.lang,
+      category: c.category,
+      why: c.why,
+    };
+    if (c.deity) next.deity = c.deity;
+    else delete next.deity;
+    byId.set(item.id, next);
+    result.classes[item.id] = `${c.kind}/${c.lang}/${c.category}${c.deity ? `/${c.deity}` : ''}`;
   }
 
   // ------------------------------------------------------------ 4. extend schedules
@@ -412,65 +574,116 @@ export async function refresh(deps: RefreshDeps): Promise<RefreshResult> {
     stations: {},
     fallbackOrder: {},
   };
-  for (const st0 of stations) {
-    const st = withChannelFallback(st0, allItems, channels);
-    if (st !== st0)
-      log(`[schedule] ${st.id}: nothing of its own yet → plays ${String(st.channels)}`);
+  for (const st of stations) {
     const prevSlots = schedule.stations[st.id]?.slots ?? [];
     const prevState = state.stations[st.id] ?? emptyState();
     const built = buildSchedule(st, allItems, prevSlots, prevState, deps.now, rules);
+    const mine = allItems.filter((c) => c.eligible && stationIncludes(st, c));
     nextState.stations[st.id] = built.state;
     nextSchedule.stations[st.id] = { stationId: st.id, slots: built.slots };
-    nextSchedule.fallbackOrder[st.id] = fallbackOrderFor(
-      st.id,
-      allItems.filter((c) => c.eligible && stationIncludes(st, c)).map((c) => c.id),
-    );
-    log(`[schedule] ${st.id}: ${built.slots.length} slots, cycle ${built.state.cycleIndex}`);
+    nextSchedule.fallbackOrder[st.id] =
+      st.order === 'oldest-first'
+        ? uploadOrder(mine)
+        : fallbackOrderFor(
+            st.id,
+            mine.map((c) => c.id),
+          );
+    result.health.stations[st.id] = mine.length;
+    log(`[schedule] ${st.id}: ${mine.length} on air, ${built.slots.length} slots`);
   }
 
-  // ------------------------------------------------------------ 5. write
-  const p = paths(deps.root);
+  // ------------------------------------------------------------ 5. health: is everything on air?
+  const health = result.health;
+  for (const ch of channels) {
+    const listed = listedBy.get(ch.id) ?? new Set<string>();
+    const mine = allItems.filter((c) => c.channelId === ch.id && listed.has(c.id));
+    const newestItem = mine[0];
+    const prevCh = prevHealth?.channels.find((c) => c.id === ch.id);
+    const last = listedAt[ch.id] ?? prevCh?.lastListedAt;
+    health.channels.push({
+      id: ch.id,
+      label: ch.label,
+      source: result.source[ch.id] ?? 'none',
+      ...(last ? { lastListedAt: last } : {}),
+      listed: listed.size,
+      onAir: mine.filter((c) => c.eligible).length,
+      skipped: mine
+        .filter((c) => !c.eligible && c.reason)
+        .map((c) => ({ id: c.id, title: c.title, reason: c.reason as IneligibleReason })),
+      ...(newestItem
+        ? {
+            newest: {
+              id: newestItem.id,
+              title: newestItem.title,
+              publishedAt: newestItem.publishedAt,
+              onAir: newestItem.eligible,
+            },
+          }
+        : {}),
+    });
+    for (const id of listed) {
+      if (byId.has(id) || notYet.has(id)) continue;
+      health.pending[id] = {
+        title: seenTitle.get(id) ?? prevHealth?.pending[id]?.title ?? id,
+        channelId: ch.id,
+        since: prevHealth?.pending[id]?.since ?? nowIso,
+      };
+    }
+    if (!last || deps.now - Date.parse(last) > ALERT_AFTER_MS) {
+      health.alerts.push(
+        `Could not read the uploads of "${ch.label.en}" (${ch.id}) ${last ? `since ${last}` : 'yet'}. ` +
+          'New songs from this channel are not being added. ' +
+          (deps.apiKey
+            ? 'The YouTube API key may be invalid or out of quota: check the refresh run log.'
+            : 'Adding the YouTube API key (secret Youtube_API_Key in the Youtube_API_Key environment) fixes this.'),
+      );
+    }
+  }
+  for (const [id, pnd] of Object.entries(health.pending)) {
+    if (deps.now - Date.parse(pnd.since) > ALERT_AFTER_MS) {
+      health.alerts.push(
+        `https://youtu.be/${id} is on YouTube but has not reached the radio since ${pnd.since}.`,
+      );
+    }
+  }
+  if (Object.keys(health.pending).length) {
+    log(`[health] ${Object.keys(health.pending).length} upload(s) not sorted yet (retrying)`);
+  }
+
+  // ------------------------------------------------------------ 6. write
   writeJson(p.catalog, allItems);
   writeJson(p.state, nextState);
   writeJson(p.playlists, nextMembership);
+  writeJson(p.health, health);
   writeScheduleFile(p.schedule, nextSchedule);
+  writeFileSync(
+    join(deps.root, 'radio-alert.md'),
+    health.alerts.length
+      ? `The radio checked itself and needs attention:\n\n${health.alerts.map((a) => `- ${a}`).join('\n')}\n\nStatus page: ${config.siteUrl ?? ''}#status\n`
+      : '',
+  );
   const counts: Record<string, number> = {};
   for (const c of allItems.filter((i) => i.eligible)) {
-    const k = `${c.mode}/${c.lang}`;
+    const k = `${c.kind}/${c.lang}/${c.category}`;
     counts[k] = (counts[k] ?? 0) + 1;
   }
   log(`[classes] ${JSON.stringify(counts)}`);
   log(
-    `[done] catalogue ${allItems.length} (${allItems.filter((c) => c.eligible).length} eligible), ` +
-      `+${result.added.length} new, ${result.changed.length} changed`,
+    `[done] catalogue ${allItems.length} (${allItems.filter((c) => c.eligible).length} on air), ` +
+      `+${result.added.length} new, ${result.changed.length} changed, ${health.alerts.length} alert(s)`,
   );
   return result;
 }
 
-/**
- * A mode+language station (not a mood sub-station) that has no eligible videos of its own
- * plays the uploads of channels that declare `fallbackFor: [lang]` for that mode.
- * Returns the station unchanged when it has its own content or no channel covers it.
- */
-export function withChannelFallback(
-  st: StationConfig,
-  items: readonly CatalogItem[],
-  channels: readonly ChannelConfig[],
-): StationConfig {
-  if (st.mood || !st.lang || !st.mode) return st;
-  if (items.some((c) => c.eligible && stationIncludes(st, c))) return st;
-  const lang = st.lang;
-  const ids = channels
-    .filter((c) => (c.mode ?? 'songs') === st.mode && c.fallbackFor?.includes(lang))
-    .map((c) => c.id);
-  if (!ids.length) return st;
-  const fb: StationConfig = { ...st, channels: ids, lang: undefined };
-  return items.some((c) => c.eligible && stationIncludes(fb, c)) ? fb : st;
-}
-
 // CLI entry
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const apiKey = (process.env.YOUTUBE_API_KEY || process.env.YT_API_KEY || '').trim() || undefined;
+  const apiKey =
+    (
+      process.env.YOUTUBE_API_KEY ||
+      process.env.Youtube_API_Key ||
+      process.env.YT_API_KEY ||
+      ''
+    ).trim() || undefined;
   refresh({
     root: process.cwd(),
     now: Date.now(),

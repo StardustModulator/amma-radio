@@ -33,6 +33,9 @@ async function getJson<T>(fetchFn: FetchLike, url: string): Promise<T> {
   );
 }
 
+/** Keep only the start of a description: enough to classify, small enough to commit hourly. */
+export const clip = (s: string | undefined, n = 400): string => (s ?? '').trim().slice(0, n);
+
 export const uploadsPlaylistId = (channelId: string): string => `UU${channelId.slice(2)}`;
 
 // ---------------------------------------------------------------- Data API v3 (preferred)
@@ -42,30 +45,47 @@ interface PlaylistItemsResponse {
   items?: { contentDetails?: { videoId?: string } }[];
 }
 
-/** List upload IDs newest-first; stop paging once a page contains a known ID (unless full). */
+/**
+ * Every upload ID of a channel, newest first (its "uploads" playlist, which includes Shorts).
+ * Always a full listing: it costs 1 quota unit per 50 videos and guarantees nothing is missed.
+ */
 export async function apiListUploads(
   fetchFn: FetchLike,
   key: string,
   channelId: string,
-  known: ReadonlySet<string>,
-  full: boolean,
 ): Promise<string[]> {
-  const ids: string[] = [];
+  return apiListPlaylist(fetchFn, key, uploadsPlaylistId(channelId));
+}
+
+/**
+ * IDs of a channel's Shorts, from its Shorts-only playlist ("UUSH" + channel). A channel that
+ * never posted a Short has no such playlist (404) → empty set. undefined = could not tell.
+ */
+export async function apiListShortIds(
+  fetchFn: FetchLike,
+  key: string,
+  channelId: string,
+): Promise<Set<string> | undefined> {
+  const ids = new Set<string>();
   let pageToken: string | undefined;
-  for (let page = 0; page < 200; page++) {
-    const url =
-      `${API}/playlistItems?part=contentDetails&maxResults=50&playlistId=${uploadsPlaylistId(channelId)}` +
-      `${pageToken ? `&pageToken=${pageToken}` : ''}&key=${key}`;
-    const data = await getJson<PlaylistItemsResponse>(fetchFn, url);
-    const pageIds = (data.items ?? [])
-      .map((i) => i.contentDetails?.videoId)
-      .filter((x): x is string => !!x);
-    ids.push(...pageIds);
-    if (!data.nextPageToken) break;
-    if (!full && pageIds.some((id) => known.has(id))) break;
-    pageToken = data.nextPageToken;
+  try {
+    for (let page = 0; page < 100; page++) {
+      const url =
+        `${API}/playlistItems?part=contentDetails&maxResults=50&playlistId=UUSH${channelId.slice(2)}` +
+        `${pageToken ? `&pageToken=${pageToken}` : ''}&key=${key}`;
+      const res = await fetchFn(url);
+      if (res.status === 404) return ids;
+      if (!res.ok) return undefined;
+      const data = (await res.json()) as PlaylistItemsResponse;
+      for (const i of data.items ?? [])
+        if (i.contentDetails?.videoId) ids.add(i.contentDetails.videoId);
+      if (!data.nextPageToken) break;
+      pageToken = data.nextPageToken;
+    }
+    return ids;
+  } catch {
+    return undefined;
   }
-  return ids;
 }
 
 /** Every video ID in a playlist (playlists are small; always a full crawl, 1 unit per 50). */
@@ -94,6 +114,7 @@ export interface ApiVideo {
   id: string;
   channelId: string;
   title: string;
+  desc: string;
   publishedAt: string;
   durationSec: number;
   embeddable: boolean;
@@ -107,6 +128,7 @@ interface VideosResponse {
     snippet?: {
       channelId?: string;
       title?: string;
+      description?: string;
       publishedAt?: string;
       liveBroadcastContent?: string;
     };
@@ -131,6 +153,7 @@ export async function apiGetVideos(
         id: v.id,
         channelId: v.snippet?.channelId ?? '',
         title: v.snippet?.title ?? v.id,
+        desc: clip(v.snippet?.description),
         publishedAt: v.snippet?.publishedAt ?? new Date(0).toISOString(),
         durationSec: parseIsoDuration(v.contentDetails?.duration ?? 'P0D'),
         embeddable: v.status?.embeddable !== false,
@@ -148,6 +171,7 @@ export interface RssEntry {
   id: string;
   title: string;
   published: string;
+  desc: string;
 }
 
 const decodeXml = (s: string): string =>
@@ -165,7 +189,8 @@ export function parseRss(xml: string): RssEntry[] {
     const id = /<yt:videoId>([^<]+)<\/yt:videoId>/.exec(body)?.[1];
     const title = /<title>([^<]*)<\/title>/.exec(body)?.[1] ?? '';
     const published = /<published>([^<]+)<\/published>/.exec(body)?.[1] ?? '';
-    if (id) entries.push({ id, title: decodeXml(title), published });
+    const desc = /<media:description>([^<]*)<\/media:description>/.exec(body)?.[1] ?? '';
+    if (id) entries.push({ id, title: decodeXml(title), published, desc: clip(decodeXml(desc)) });
   }
   return entries;
 }
@@ -283,4 +308,52 @@ async function ytdlpList(exec: ExecLike, url: string): Promise<TabEntry[]> {
       liveStatus: e.live_status ?? null,
       ...(e.channel_id ? { channelId: e.channel_id } : {}),
     }));
+}
+
+export interface VideoInfo {
+  id: string;
+  title: string;
+  desc: string;
+  durationSec: number | null;
+  liveStatus: string | null;
+  channelId?: string;
+  publishedAt?: string;
+}
+
+/**
+ * Metadata of one video (Shorts tabs don't list durations). Metadata only, never media.
+ * Throws when YouTube refuses (e.g. "confirm you're not a bot"); the caller retries next run.
+ */
+export async function ytdlpVideoInfo(exec: ExecLike, id: string): Promise<VideoInfo> {
+  const out = await exec(process.env.YTDLP_BIN || 'yt-dlp', [
+    '--skip-download',
+    '--no-warnings',
+    '--print',
+    '%(.{id,title,duration,description,live_status,channel_id,timestamp,upload_date})j',
+    `https://www.youtube.com/watch?v=${id}`,
+  ]);
+  const d = JSON.parse(out.trim().split('\n').pop() ?? '{}') as {
+    id?: string;
+    title?: string;
+    duration?: number | null;
+    description?: string | null;
+    live_status?: string | null;
+    channel_id?: string | null;
+    timestamp?: number | null;
+    upload_date?: string | null;
+  };
+  const day = /^(\d{4})(\d{2})(\d{2})$/.exec(d.upload_date ?? '');
+  return {
+    id: d.id ?? id,
+    title: d.title ?? id,
+    desc: clip(d.description ?? ''),
+    durationSec: typeof d.duration === 'number' ? Math.round(d.duration) : null,
+    liveStatus: d.live_status ?? null,
+    ...(d.channel_id ? { channelId: d.channel_id } : {}),
+    ...(typeof d.timestamp === 'number'
+      ? { publishedAt: new Date(d.timestamp * 1000).toISOString() }
+      : day
+        ? { publishedAt: `${day[1]}-${day[2]}-${day[3]}T00:00:00.000Z` }
+        : {}),
+  };
 }

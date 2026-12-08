@@ -2,205 +2,185 @@
   "version": 1,
   "epoch": 1767225600000,
   "stations": {
-    "songs-te": {
-      "cycleIndex": 120,
+    "mix": {
+      "cycleIndex": 11,
       "remaining": [
-        "zzHzZfTPq5Y",
-        "QXwso3nUAj4",
-        "0kzf3Cm7lDU",
-        "azp7g7ouwiY",
-        "pMf_KJAT0mc",
-        "u-cN0ICxRO4",
-        "7PgHI0Tzapc",
-        "aTJAuYKoasA",
-        "E1gB3u0YKyE",
-        "ZF0-TF7iN-0",
-        "MFfhIWAdU78",
-        "g5U_g4W0gfU",
-        "0lo9XJL_l7k",
-        "kF4pd2pb_so",
-        "Hi7rfkw8UPc",
-        "t8MzXo9ZX4M",
-        "dMaBhNTFnBM",
-        "SMiCyFyJ0sw",
-        "Ycjc8tLUa74",
+        "ck325dM7XUw",
         "Ph8f5MwcEX0",
-        "3iLjR62K4Z0",
+        "dMaBhNTFnBM",
         "vCDiwk2TNKA",
-        "zimtKNF50e0",
-        "cs8WXW6t7SA",
-        "7HdPLEWPqME",
-        "ehy6Ge-5XbA",
-        "gDRmOIyG6pk",
-        "NLtGwJcRX2E",
-        "oDHDqY-nFBE"
-      ],
-      "aired": [
-        "UZL2Dl7DrB4",
-        "bOejmlXxKnk",
-        "a6ZvJx2yTbc",
-        "wyqWDa21acg",
-        "ufIdqIK1Tx4",
-        "_IJeznovQAc",
-        "tGP_XQ1Fl0I",
-        "ggJIlUnC4dc",
-        "ac6Vkk4D5Bw",
-        "Zz8dq1fV3Co",
+        "0lo9XJL_l7k",
+        "zzHzZfTPq5Y",
         "MBSRmUoXzw8",
         "nBoOHVcL9ik",
-        "7hd86YqRk8I"
-      ]
-    },
-    "songs-hi": {
-      "cycleIndex": 1838,
-      "remaining": [
         "5TaJQpBEdiQ",
-        "ck325dM7XUw",
-        "N4ACSVsMS6w"
+        "ac6Vkk4D5Bw",
+        "ZC9TcVe48w0",
+        "ufIdqIK1Tx4",
+        "_IJeznovQAc",
+        "Hi7rfkw8UPc",
+        "Zz8dq1fV3Co",
+        "t8MzXo9ZX4M",
+        "3H4kyhj_ELk",
+        "7HdPLEWPqME",
+        "tGP_XQ1Fl0I",
+        "VL6_TMqCN7g",
+        "z7KZn7Szz8Y",
+        "g5U_g4W0gfU",
+        "wyqWDa21acg",
+        "bOejmlXxKnk",
+        "oDHDqY-nFBE",
+        "a6ZvJx2yTbc",
+        "mAV5seGJIYg",
+        "kF4pd2pb_so",
+        "NLtGwJcRX2E",
+        "u-cN0ICxRO4",
+        "SMiCyFyJ0sw",
+        "azp7g7ouwiY",
+        "MFfhIWAdU78"
       ],
       "aired": [
+        "pMf_KJAT0mc",
+        "yFLyRXI2z2k",
+        "gDRmOIyG6pk",
+        "ZF0-TF7iN-0",
+        "d1MjIkkfY6I",
+        "A1wsiJhTQJI",
+        "7PgHI0Tzapc",
+        "3iLjR62K4Z0",
+        "7hd86YqRk8I",
+        "f9jkWFmt1FA",
+        "N4ACSVsMS6w",
+        "cs8WXW6t7SA",
+        "E1gB3u0YKyE",
+        "ggJIlUnC4dc",
+        "ehy6Ge-5XbA",
+        "aTJAuYKoasA",
+        "UZL2Dl7DrB4",
+        "QXwso3nUAj4",
+        "0kzf3Cm7lDU",
+        "upRoDSqfnOs",
+        "zimtKNF50e0",
+        "Ycjc8tLUa74",
+        "4xLPeN4iF68",
+        "Hq6z8IM-18c",
+        "cOuMn21bQMs",
         "KHYcQiL9OYY"
       ]
     },
-    "songs-en": {
-      "cycleIndex": 3357,
-      "remaining": [],
-      "aired": [
-        "cOuMn21bQMs",
-        "yFLyRXI2z2k"
-      ]
-    },
-    "songs-es": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": []
-    },
-    "songs-fr": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": []
-    },
-    "stories-te": {
-      "cycleIndex": 429,
+    "bhakti": {
+      "cycleIndex": 15,
       "remaining": [
-        "KXoX325bbu4",
-        "gci0lCNK-Fg"
+        "7hd86YqRk8I",
+        "bOejmlXxKnk",
+        "g5U_g4W0gfU",
+        "0kzf3Cm7lDU",
+        "t8MzXo9ZX4M",
+        "Ycjc8tLUa74",
+        "UZL2Dl7DrB4",
+        "NLtGwJcRX2E",
+        "_IJeznovQAc",
+        "cs8WXW6t7SA",
+        "Zz8dq1fV3Co",
+        "7PgHI0Tzapc",
+        "Ph8f5MwcEX0",
+        "z7KZn7Szz8Y",
+        "dMaBhNTFnBM",
+        "a6ZvJx2yTbc",
+        "tGP_XQ1Fl0I",
+        "3H4kyhj_ELk",
+        "ufIdqIK1Tx4",
+        "ggJIlUnC4dc",
+        "oDHDqY-nFBE",
+        "aTJAuYKoasA",
+        "zimtKNF50e0",
+        "ac6Vkk4D5Bw",
+        "pMf_KJAT0mc",
+        "nBoOHVcL9ik",
+        "E1gB3u0YKyE",
+        "SMiCyFyJ0sw",
+        "u-cN0ICxRO4",
+        "MBSRmUoXzw8",
+        "wyqWDa21acg",
+        "azp7g7ouwiY",
+        "ZF0-TF7iN-0"
       ],
       "aired": [
-        "jzjAz_P2pHU",
-        "06AU69Kan8Y",
-        "mq18sEi9Ygc"
+        "gDRmOIyG6pk",
+        "3iLjR62K4Z0",
+        "0lo9XJL_l7k"
       ]
     },
-    "stories-te-emotional": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": []
+    "telugu": {
+      "cycleIndex": 127,
+      "remaining": [
+        "7HdPLEWPqME",
+        "Hi7rfkw8UPc",
+        "ehy6Ge-5XbA",
+        "vCDiwk2TNKA",
+        "Hq6z8IM-18c",
+        "QXwso3nUAj4"
+      ],
+      "aired": [
+        "kF4pd2pb_so",
+        "zzHzZfTPq5Y",
+        "MFfhIWAdU78"
+      ]
     },
-    "stories-te-fearful": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": []
-    },
-    "stories-te-heart-touching": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": []
-    },
-    "stories-hi": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": []
-    },
-    "stories-hi-emotional": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": []
-    },
-    "stories-hi-fearful": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": []
-    },
-    "stories-hi-heart-touching": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": []
-    },
-    "stories-en": {
-      "cycleIndex": 7301,
+    "hindi": {
+      "cycleIndex": 205,
       "remaining": [],
       "aired": [
+        "5TaJQpBEdiQ",
+        "ck325dM7XUw",
+        "KHYcQiL9OYY",
+        "N4ACSVsMS6w"
+      ]
+    },
+    "english": {
+      "cycleIndex": 136,
+      "remaining": [
+        "yFLyRXI2z2k",
         "4xLPeN4iF68",
-        "d1MjIkkfY6I"
-      ]
-    },
-    "stories-en-emotional": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": []
-    },
-    "stories-en-fearful": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": []
-    },
-    "stories-en-heart-touching": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": []
-    },
-    "stories-es": {
-      "cycleIndex": 6381,
-      "remaining": [
-        "upRoDSqfnOs",
-        "A1wsiJhTQJI"
+        "cOuMn21bQMs"
       ],
       "aired": [
+        "ZC9TcVe48w0",
+        "mAV5seGJIYg",
+        "d1MjIkkfY6I",
+        "f9jkWFmt1FA"
+      ]
+    },
+    "spanish": {
+      "cycleIndex": 248,
+      "remaining": [
         "VL6_TMqCN7g"
-      ]
-    },
-    "stories-es-emotional": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": []
-    },
-    "stories-es-fearful": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": []
-    },
-    "stories-es-heart-touching": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": []
-    },
-    "stories-fr": {
-      "cycleIndex": 5702,
-      "remaining": [
-        "4xLPeN4iF68",
-        "d1MjIkkfY6I"
       ],
       "aired": [
         "A1wsiJhTQJI",
-        "upRoDSqfnOs",
-        "VL6_TMqCN7g"
+        "upRoDSqfnOs"
       ]
     },
-    "stories-fr-emotional": {
+    "french": {
       "cycleIndex": 0,
       "remaining": [],
       "aired": []
     },
-    "stories-fr-fearful": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": []
-    },
-    "stories-fr-heart-touching": {
-      "cycleIndex": 0,
-      "remaining": [],
-      "aired": []
+    "katha": {
+      "cycleIndex": 45,
+      "remaining": [
+        "06AU69Kan8Y",
+        "gci0lCNK-Fg",
+        "1HeGvfl3Tkc",
+        "GxelBisqT38",
+        "lh09nT9gVnM",
+        "UtAEGcj2LKo"
+      ],
+      "aired": [
+        "jzjAz_P2pHU",
+        "KXoX325bbu4",
+        "mq18sEi9Ygc"
+      ]
     }
   }
 }

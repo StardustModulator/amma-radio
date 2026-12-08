@@ -13,6 +13,8 @@ jobs:
   health:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The YouTube key lives in this environment (Settings → Environments → Youtube_API_Key).
+    environment: Youtube_API_Key
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

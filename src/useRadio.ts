@@ -3,20 +3,12 @@ import { ServerClock } from './lib/clock';
 import { setMediaHandlers, setMediaMetadata } from './lib/media-session';
 import { nowPlaying, pickFiller } from './lib/now-playing';
 import { createPlayer, SKIP_ERROR_CODES } from './lib/player';
-import { dialOrder, selectStation, stepStation as nextOnDial } from './lib/stations';
+import { dialOrder, stepStation as nextOnDial } from './lib/stations';
 import { playTuningStatic, stopTuningStatic } from './lib/tuning-static';
-import { LANGS, MOODS } from './lib/types';
-import type {
-  CatalogMinItem,
-  LangCode,
-  Mode,
-  Mood,
-  NowPlaying,
-  PublicStationInfo,
-  ScheduleFile,
-} from './lib/types';
+import type { CatalogMinItem, NowPlaying, PublicStationInfo, ScheduleFile } from './lib/types';
 
 const BASE = import.meta.env.BASE_URL;
+const LS_VOLUME = 'amma-radio:volume';
 export const dataUrl = (f: string) => `${BASE}data/${f}`;
 
 export interface RadioData {
@@ -50,25 +42,21 @@ export async function loadRadioData(): Promise<RadioData> {
   return { info, schedule, catalog: new Map(catalog.map((c) => [c.id, c])) };
 }
 
-const LS_SEL = 'amma-radio:selection';
+const LS_STATION = 'amma-radio:station';
 
-export interface Selection {
-  mode: Mode;
-  lang: LangCode;
-  mood: Mood | 'all';
+/** Station from a shared link (?station=bhakti), else the last one listened to. */
+function initialStationId(): string | undefined {
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get('station');
+    return fromUrl || localStorage.getItem(LS_STATION) || undefined;
+  } catch {
+    return undefined;
+  }
 }
 
-function loadSelection(): Selection {
-  try {
-    const v = JSON.parse(localStorage.getItem(LS_SEL) ?? '{}') as Partial<Selection>;
-    return {
-      mode: v.mode === 'stories' ? 'stories' : 'songs',
-      lang: LANGS.includes(v.lang as LangCode) ? (v.lang as LangCode) : 'te',
-      mood: MOODS.includes(v.mood as Mood) ? (v.mood as Mood) : 'all',
-    };
-  } catch {
-    return { mode: 'songs', lang: 'te', mood: 'all' };
-  }
+function initialVolume(): number {
+  const v = Number(localStorage.getItem(LS_VOLUME) ?? 70);
+  return Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : 70;
 }
 
 /** A station with no slots and no fallback order has nothing to play yet ("Coming soon"). */
@@ -79,7 +67,6 @@ export function stationIsEmpty(
   if (!schedule || !id) return true;
   return !schedule.stations[id]?.slots.length && !schedule.fallbackOrder[id]?.length;
 }
-const LS_VOLUME = 'amma-radio:volume';
 
 let lastStaticAt = 0;
 /** Tuning static (WebAudio); follows volume, silent when off; at most one burst per 700 ms. */
@@ -114,8 +101,8 @@ export function useRadio(
   const [data, setData] = useState<RadioData>();
   const [status, setStatus] = useState<Status>('loading');
   const [powered, setPowered] = useState(false);
-  const [sel, setSel] = useState<Selection>(loadSelection);
-  const [volume, setVolumeState] = useState(() => Number(localStorage.getItem(LS_VOLUME) ?? 70));
+  const [wanted, setWanted] = useState<string | undefined>(initialStationId);
+  const [volume, setVolumeState] = useState(initialVolume);
   const [track, setTrack] = useState<Track>();
   const [tick, setTick] = useState(0);
 
@@ -131,16 +118,20 @@ export function useRadio(
   const fadeRef = useRef(1);
   const adRef = useRef(false);
 
-  const stations = useMemo(() => data?.info.stations ?? [], [data]);
+  /** Stations with something to play, in dial order (all of them if none has anything yet). */
+  const dial = useMemo(() => {
+    const all = dialOrder(data?.info.stations ?? []);
+    const onAir = all.filter((s) => !stationIsEmpty(data?.schedule, s.id));
+    return onAir.length ? onAir : all;
+  }, [data]);
   const station = useMemo(
-    () => selectStation(stations, sel.mode, sel.lang, sel.mood),
-    [stations, sel],
+    () =>
+      dial.find((s) => s.id === wanted) ??
+      dial.find((s) => s.id === data?.info.defaultStation) ??
+      dial[0],
+    [dial, wanted, data],
   );
   const empty = stationIsEmpty(data?.schedule, station?.id);
-  const langs = useMemo(() => {
-    const present = new Set(stations.map((s) => s.lang).filter(Boolean));
-    return LANGS.filter((l) => present.has(l));
-  }, [stations]);
 
   // ---- load data + clock
   useEffect(() => {
@@ -336,52 +327,26 @@ export function useRadio(
   /** Bumped on every station change: drives the dial's needle sweep / static flicker. */
   const [tuneFx, setTuneFx] = useState(0);
 
-  const select = useCallback((patch: Partial<Selection>) => {
-    setSel((prev) => {
-      const next = { ...prev, ...patch };
-      if (next.mode === 'songs') next.mood = 'all';
-      localStorage.setItem(LS_SEL, JSON.stringify(next));
-      return next;
-    });
+  /** Tune straight to a station (station keys, dial markers, TUNING knob). */
+  const tuneTo = useCallback((id: string) => {
+    setWanted(id);
+    try {
+      localStorage.setItem(LS_STATION, id);
+    } catch {
+      /* private mode */
+    }
     setTuneFx((x) => x + 1);
     playStatic(volumeRef.current, poweredRef.current);
     if (poweredRef.current) setStatus('tuning');
   }, []);
 
-  /** Every mode × language station, in dial (frequency) order. */
-  const dial = useMemo(() => dialOrder(stations), [stations]);
-
-  /** Tune straight to a station (dial marker click, TUNING knob). */
-  const tuneTo = useCallback(
-    (id: string) => {
-      const st = stations.find((s) => s.id === id);
-      if (!st?.mode || !st.lang) return;
-      select({ mode: st.mode, lang: st.lang, mood: st.mood ?? 'all' });
-    },
-    [stations, select],
-  );
-
-  /** ◀ ▶ buttons, arrow keys, media keys: next/previous station across both bands. */
+  /** ◀ ▶ buttons, arrow keys, media keys: next/previous station on the dial. */
   const stepStation = useCallback(
     (delta: number) => {
-      const curMain = dial.find((s) => s.mode === sel.mode && s.lang === sel.lang);
-      const target = nextOnDial(dial, curMain?.id, delta, (id) =>
-        stationIsEmpty(data?.schedule, id),
-      );
+      const target = nextOnDial(dial, station?.id, delta);
       if (target) tuneTo(target.id);
     },
-    [dial, sel.mode, sel.lang, data, tuneTo],
-  );
-
-  /** LANGUAGE stepping within the current mode (kept for the language push-buttons' order). */
-  const stepLanguage = useCallback(
-    (delta: number) => {
-      if (!langs.length) return;
-      const i = Math.max(0, langs.indexOf(sel.lang));
-      const n = (((i + delta) % langs.length) + langs.length) % langs.length;
-      select({ lang: langs[n] as LangCode });
-    },
-    [langs, sel.lang, select],
+    [dial, station, tuneTo],
   );
 
   const setVolume = useCallback(
@@ -407,18 +372,13 @@ export function useRadio(
     data,
     status,
     powered,
-    stations,
     station,
-    sel,
-    langs,
     empty,
     volume,
     track,
     clock,
     powerOn,
     powerOff,
-    select,
-    stepLanguage,
     dial,
     tuneTo,
     stepStation,

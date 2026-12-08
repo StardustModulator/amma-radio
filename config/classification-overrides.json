@@ -1,9 +1,10 @@
 {
-  "_README": "Manual corrections for the automatic sorting. Key = YouTube video ID. Any of: mode (songs|stories), language (te|hi|en|es|fr), moods ([emotional, fearful, heart-touching]), note. Example: \"yFLyRXI2z2k\": { \"language\": \"en\" }. Overrides beat playlists and title detection.",
+  "_README": "Optional manual corrections, only for the rare video the automatic sorting gets wrong (see its 'why' in data/catalog.json). Key = YouTube video ID. Any of: kind (song|katha), language (te|hi|en|es|fr), category (bhakti|general), deity (shiva|devi|vishnu|rama|krishna|ganesha|ayyappa|hanuman|sai), note. Overrides beat everything else.",
   "_example_dQw4w9WgXcQ": {
-    "mode": "stories",
+    "kind": "song",
     "language": "te",
-    "moods": ["emotional"],
+    "category": "bhakti",
+    "deity": "devi",
     "note": "keys starting with _ are ignored"
   }
 }
