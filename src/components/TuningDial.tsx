@@ -141,7 +141,7 @@ export function TuningDial(p: Props) {
         </div>
         <div className="dial__noise" aria-hidden="true" />
       </div>
-      <div className="dial__card">{p.children}</div>
+      {p.children ? <div className="dial__card">{p.children}</div> : null}
     </div>
   );
 }

@@ -99,7 +99,7 @@
       "id": "spanish",
       "freq": "101.6",
       "icon": "💃",
-      "label": { "en": "Spanish Songs · Canciones", "te": "స్పానిష్ పాటలు" },
+      "label": { "en": "Spanish Songs", "te": "స్పానిష్ పాటలు" },
       "short": { "en": "ES", "te": "ES" },
       "match": { "kind": "song", "lang": "es" }
     },
@@ -107,7 +107,7 @@
       "id": "french",
       "freq": "104.2",
       "icon": "🥐",
-      "label": { "en": "French Songs · Chansons", "te": "ఫ్రెంచ్ పాటలు" },
+      "label": { "en": "French Songs", "te": "ఫ్రెంచ్ పాటలు" },
       "short": { "en": "FR", "te": "FR" },
       "match": { "kind": "song", "lang": "fr" }
     },

@@ -4,7 +4,6 @@ import { t as tr, type I18nKey, type Lang } from '../lib/i18n';
 import { useRadio } from '../useRadio';
 import { AboutDialog, channelUrl } from './AboutDialog';
 import { Knob } from './Knob';
-import { Marquee } from './Marquee';
 import { OnAirLamp } from './OnAirLamp';
 import { PictureWindow } from './PictureWindow';
 import { PowerSwitch } from './PowerSwitch';
@@ -77,17 +76,17 @@ export function RadioCabinet() {
     : undefined;
   const title = track?.item?.title ?? '';
   const nextTitle = track?.nextItem?.title ?? '';
-  const left = track ? Math.max(0, (track.np.endsAt - r.clock.now()) / 1000) : 0;
+  const nowMs = r.clock.now();
+  const left = track ? Math.max(0, (track.np.endsAt - nowMs) / 1000) : 0;
+  const total = track?.np.dur ?? 0;
+  const elapsed = track ? Math.min(total, Math.max(0, total - left)) : 0;
+  const progress = total ? (elapsed / total) * 100 : 0;
   const playing =
     r.powered && (r.status === 'playing' || r.status === 'ad' || r.status === 'tuning');
 
   useEffect(() => {
     if (info) document.title = `${info.stationName.te} · ${info.stationName.en}`;
   }, [info]);
-
-  const marquee = title
-    ? `${tr('te', 'nowPlaying')} · ${tr('en', 'nowPlaying')}: ${title}${nextTitle ? `  ·  ${tr('te', 'next')} / ${tr('en', 'next')}: ${nextTitle}` : ''}`
-    : `${name.te} · ${name.en} — ${info?.tagline[lang] ?? ''}`;
 
   const other: Lang = lang === 'te' ? 'en' : 'te';
   const dialIndex = Math.max(
@@ -99,6 +98,14 @@ export function RadioCabinet() {
     name: r.station ? `${r.station.icon ?? ''} ${r.station.label[lang]}`.trim() : '',
     sub: r.station?.label[other],
   };
+
+  // TV mode is a full-screen picture; Escape closes it.
+  useEffect(() => {
+    if (!tv) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setTv(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tv]);
 
   // ← / → anywhere on the page change station (knobs/sliders keep their own arrows).
   const stepRef = useRef(r.stepStation);
@@ -170,43 +177,92 @@ export function RadioCabinet() {
               onStep={r.stepStation}
               prevLabel={L('prevStation')}
               nextLabel={L('nextStation')}
+            />
+
+            <section
+              className={`screen ${tv ? 'screen--tv' : ''} ${r.powered ? 'screen--on' : 'screen--off'}`}
+              aria-label={L('pictureWindow')}
             >
-              {r.empty && r.status !== 'loading' ? (
-                <div className="soon" data-testid="coming-soon" aria-live="polite">
-                  <p className="soon__title">
-                    <span lang="te">{tr('te', 'comingSoon')}</span> ·{' '}
-                    <span lang="en">{tr('en', 'comingSoon')}</span>
-                  </p>
-                  <p className="soon__station">{r.station?.label[lang]}</p>
-                  <p className="soon__body">{L('comingSoonBody')}</p>
-                </div>
-              ) : !r.powered ? (
+              <div className="screen__bar">
+                <span className={`screen__live ${playing ? 'screen__live--on' : ''}`}>
+                  <i aria-hidden="true" />
+                  {playing ? L('live') : L('offAir')}
+                </span>
+                <span className="screen__station" lang={lang}>
+                  {r.station ? `${r.station.icon ?? ''} ${r.station.label[lang]}` : ''}
+                </span>
                 <button
                   type="button"
-                  className="dial__hint"
-                  onClick={() => void r.powerOn()}
-                  disabled={!r.dial.length}
+                  className="screen__tv"
+                  aria-pressed={tv}
+                  aria-label={tv ? L('tvOff') : L('tvOn')}
+                  onClick={() => setTv((x) => !x)}
                 >
-                  <span lang="te">{tr('te', 'turnOn')}</span> ·{' '}
-                  <span lang="en">{tr('en', 'turnOn')}</span>
+                  {tv ? '✕' : `📺 ${L('tv')}`}
                 </button>
-              ) : (
-                <div className="nowcard" aria-live="polite" aria-atomic="true">
-                  <p className="nowcard__label">{L('nowPlaying')}</p>
-                  <p className="nowcard__title" data-testid="now-title">
-                    {title || statusLine || '…'}
-                  </p>
-                  <p className="nowcard__meta">
-                    {channel ? <span>{channel.label[lang]}</span> : null}
+              </div>
+
+              <PictureWindow
+                ref={windowRef}
+                playerHostRef={playerHostRef}
+                title={L('pictureWindow')}
+              />
+
+              <div className="screen__info" aria-live="polite" aria-atomic="true">
+                {r.empty && r.status !== 'loading' ? (
+                  <div className="soon" data-testid="coming-soon">
+                    <p className="soon__title">
+                      <span lang="te">{tr('te', 'comingSoon')}</span> ·{' '}
+                      <span lang="en">{tr('en', 'comingSoon')}</span>
+                    </p>
+                    <p className="soon__station">{r.station?.label[lang]}</p>
+                    <p className="soon__body">{L('comingSoonBody')}</p>
+                  </div>
+                ) : !r.powered ? (
+                  <button
+                    type="button"
+                    className="turnon"
+                    onClick={() => void r.powerOn()}
+                    disabled={!r.dial.length}
+                  >
+                    <span className="turnon__icon" aria-hidden="true">
+                      ⏻
+                    </span>
+                    <span className="turnon__text">
+                      <span lang="te">{tr('te', 'turnOn')}</span>
+                      <span lang="en">{tr('en', 'turnOn')}</span>
+                    </span>
+                  </button>
+                ) : (
+                  <div className="nowcard">
+                    <p className="nowcard__label">{L('nowPlaying')}</p>
+                    <p className="nowcard__title" data-testid="now-title" key={title}>
+                      {title || statusLine || '…'}
+                    </p>
+                    {channel ? <p className="nowcard__channel">{channel.label[lang]}</p> : null}
                     {track ? (
-                      <span className="nowcard__time">
-                        {formatClock(left)} {L('remaining')}
-                      </span>
+                      <div className="progress" aria-hidden="true">
+                        <div className="progress__bar">
+                          <span style={{ width: `${progress}%` }} />
+                        </div>
+                        <div className="progress__times">
+                          <span>{formatClock(elapsed)}</span>
+                          <span>
+                            −{formatClock(left)} {L('remaining')}
+                          </span>
+                        </div>
+                      </div>
                     ) : null}
-                  </p>
-                </div>
-              )}
-            </TuningDial>
+                    {nextTitle ? (
+                      <p className="nowcard__next">
+                        <b>{L('next')}</b> {nextTitle}
+                      </p>
+                    ) : null}
+                  </div>
+                )}
+              </div>
+            </section>
+
             <StationKeys
               stations={r.dial}
               currentId={r.station?.id}
@@ -214,8 +270,7 @@ export function RadioCabinet() {
               groupLabel={L('stations')}
               onTune={r.tuneTo}
             />
-            <Marquee text={marquee} />
-            {statusLine && r.powered && r.status !== 'empty' ? (
+            {statusLine && r.powered && r.status !== 'empty' && title ? (
               <p className="status" role="status">
                 {statusLine}
               </p>
@@ -226,16 +281,6 @@ export function RadioCabinet() {
               </p>
             ) : null}
             {r.powered && track?.np.fallback ? <p className="status">{L('fallbackMode')}</p> : null}
-
-            <PictureWindow
-              ref={windowRef}
-              playerHostRef={playerHostRef}
-              tv={tv}
-              onToggleTv={() => setTv((x) => !x)}
-              tvLabel={`📺 ${L('tv')}`}
-              tvAria={tv ? L('tvOff') : L('tvOn')}
-              title={L('pictureWindow')}
-            />
           </section>
 
           <section className="cabinet__right">
@@ -288,35 +333,47 @@ export function RadioCabinet() {
         </div>
 
         <footer className="cabinet__foot">
-          <div className="langswitch" role="group" aria-label={L('language')}>
-            <button
-              type="button"
-              aria-pressed={lang === 'te'}
-              onClick={() => setLang('te')}
-              lang="te"
-            >
-              తెలుగు
-            </button>
-            <span aria-hidden="true">|</span>
-            <button
-              type="button"
-              aria-pressed={lang === 'en'}
-              onClick={() => setLang('en')}
-              lang="en"
-            >
-              English
-            </button>
+          <div className="foot__row">
+            <div className="langswitch" role="group" aria-label={L('language')}>
+              <button
+                type="button"
+                aria-pressed={lang === 'te'}
+                onClick={() => setLang('te')}
+                lang="te"
+              >
+                తెలుగు
+              </button>
+              <button
+                type="button"
+                aria-pressed={lang === 'en'}
+                onClick={() => setLang('en')}
+                lang="en"
+              >
+                English
+              </button>
+            </div>
+            <div className="foot__links">
+              <button type="button" className="chip" onClick={() => setAbout(true)}>
+                ℹ︎ {L('about')}
+              </button>
+              <a className="chip" href="#status">
+                ✓ {L('statusLink')}
+              </a>
+            </div>
           </div>
-          <button type="button" className="plate-btn" onClick={() => setAbout(true)}>
-            {L('about')}
-          </button>
-          <a className="statuslink" href="#status">
-            {L('statusLink')}
-          </a>
           <nav className="channels" aria-label={L('channels')}>
             {info?.channels.map((c) => (
-              <a key={c.id} href={channelUrl(c)} target="_blank" rel="noopener">
-                ▶ {c.label[lang]}
+              <a
+                key={c.id}
+                className="chip chip--yt"
+                href={channelUrl(c)}
+                target="_blank"
+                rel="noopener"
+              >
+                <span className="chip__yt" aria-hidden="true">
+                  ▶
+                </span>
+                {c.label[lang]}
               </a>
             ))}
           </nav>
