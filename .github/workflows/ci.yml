@@ -20,6 +20,13 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # Test against data that matches this commit's stations and rules: re-sort and re-schedule
+      # the stored catalogue, without contacting YouTube. (Nothing is committed; the hourly job
+      # on main does the real refresh.)
+      - name: Re-sort the stored catalogue (offline)
+        run: npm run refresh
+        env:
+          OFFLINE: '1'
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
