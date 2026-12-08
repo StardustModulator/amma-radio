@@ -16,7 +16,7 @@ export function StationKeys({ stations, currentId, lang, groupLabel, onTune }: P
   const other = lang === 'te' ? 'en' : 'te';
   return (
     <div className="keys" role="group" aria-label={groupLabel} data-testid="station-keys">
-      {stations.map((s) => (
+      {stations.map((s, i) => (
         <button
           key={s.id}
           type="button"
@@ -24,6 +24,9 @@ export function StationKeys({ stations, currentId, lang, groupLabel, onTune }: P
           aria-pressed={s.id === currentId}
           onClick={() => onTune(s.id)}
           data-station={s.id}
+          {...(i < 9
+            ? { 'aria-keyshortcuts': String(i + 1), title: `${s.freq} MHz · ${i + 1}` }
+            : {})}
         >
           <span className="key__lamp" aria-hidden="true" />
           {s.icon ? (
@@ -36,6 +39,9 @@ export function StationKeys({ stations, currentId, lang, groupLabel, onTune }: P
           </span>
           <span className="key__sub" lang={other}>
             {s.label[other]}
+          </span>
+          <span className="key__freq" aria-hidden="true">
+            {s.freq}
           </span>
         </button>
       ))}

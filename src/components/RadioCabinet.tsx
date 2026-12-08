@@ -76,7 +76,7 @@ export function RadioCabinet() {
     : undefined;
   const title = track?.item?.title ?? '';
   const nextTitle = track?.nextItem?.title ?? '';
-  const nowMs = r.clock.now();
+  const nowMs = r.now();
   const left = track ? Math.max(0, (track.np.endsAt - nowMs) / 1000) : 0;
   const total = track?.np.dur ?? 0;
   const elapsed = track ? Math.min(total, Math.max(0, total - left)) : 0;
@@ -107,18 +107,40 @@ export function RadioCabinet() {
     return () => window.removeEventListener('keydown', onKey);
   }, [tv]);
 
-  // ← / → anywhere on the page change station (knobs/sliders keep their own arrows).
-  const stepRef = useRef(r.stepStation);
-  stepRef.current = r.stepStation;
+  // Keyboard: ← / → change station, 1–9 jump to a station, Space turns the radio on/off.
+  // (Knobs, sliders and form fields keep their own keys.)
+  const keysRef = useRef({
+    step: r.stepStation,
+    dial: r.dial,
+    tune: r.tuneTo,
+    toggle: () => {},
+  });
+  keysRef.current = {
+    step: r.stepStation,
+    dial: r.dial,
+    tune: r.tuneTo,
+    toggle: () => (r.powered ? r.powerOff() : void r.powerOn()),
+  };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       const el = e.target as HTMLElement | null;
       if (el?.closest('input, textarea, select, [role="slider"], [contenteditable="true"], dialog'))
         return;
-      e.preventDefault();
-      stepRef.current(e.key === 'ArrowRight' ? 1 : -1);
+      const k = keysRef.current;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        k.step(e.key === 'ArrowRight' ? 1 : -1);
+      } else if (/^[1-9]$/.test(e.key)) {
+        const st = k.dial[Number(e.key) - 1];
+        if (st) {
+          e.preventDefault();
+          k.tune(st.id);
+        }
+      } else if (e.key === ' ' && !el?.closest('button, a, [role="button"]')) {
+        e.preventDefault();
+        k.toggle();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -164,29 +186,29 @@ export function RadioCabinet() {
         </header>
 
         <div className="cabinet__face">
-          <section className="cabinet__left">
-            <TuningDial
-              stations={r.dial}
-              currentId={r.station?.id}
-              currentFreq={freq}
-              powered={r.powered}
-              lang={lang}
-              readout={readout}
-              tuneFx={r.tuneFx}
-              onTune={r.tuneTo}
-              onStep={r.stepStation}
-              prevLabel={L('prevStation')}
-              nextLabel={L('nextStation')}
-            />
+          <TuningDial
+            stations={r.dial}
+            currentId={r.station?.id}
+            currentFreq={freq}
+            powered={r.powered}
+            lang={lang}
+            readout={readout}
+            tuneFx={r.tuneFx}
+            onTune={r.tuneTo}
+            onStep={r.stepStation}
+            prevLabel={L('prevStation')}
+            nextLabel={L('nextStation')}
+          />
 
-            <section
-              className={`screen ${tv ? 'screen--tv' : ''} ${r.powered ? 'screen--on' : 'screen--off'}`}
-              aria-label={L('pictureWindow')}
-            >
+          <section
+            className={`screen ${tv ? 'screen--tv' : ''} ${r.powered ? 'screen--on' : 'screen--off'}`}
+            aria-label={L('pictureWindow')}
+          >
+            {tv ? (
               <div className="screen__bar">
                 <span className={`screen__live ${playing ? 'screen__live--on' : ''}`}>
                   <i aria-hidden="true" />
-                  {playing ? L('live') : L('offAir')}
+                  {playing ? L(r.live ? 'live' : 'onAir') : L('offAir')}
                 </span>
                 <span className="screen__station" lang={lang}>
                   {r.station ? `${r.station.icon ?? ''} ${r.station.label[lang]}` : ''}
@@ -196,19 +218,43 @@ export function RadioCabinet() {
                   className="screen__tv"
                   aria-pressed={tv}
                   aria-label={tv ? L('tvOff') : L('tvOn')}
+                  title={tv ? L('tvOff') : L('tvOn')}
                   onClick={() => setTv((x) => !x)}
                 >
                   {tv ? '✕' : `📺 ${L('tv')}`}
                 </button>
               </div>
+            ) : null}
 
-              <PictureWindow
-                ref={windowRef}
-                playerHostRef={playerHostRef}
-                title={L('pictureWindow')}
-              />
+            <PictureWindow
+              ref={windowRef}
+              playerHostRef={playerHostRef}
+              title={L('pictureWindow')}
+            />
 
-              <div className="screen__info" aria-live="polite" aria-atomic="true">
+            <div className="screen__info">
+              {!tv ? (
+                <div className="screen__bar">
+                  <span className={`screen__live ${playing ? 'screen__live--on' : ''}`}>
+                    <i aria-hidden="true" />
+                    {playing ? L(r.live ? 'live' : 'onAir') : L('offAir')}
+                  </span>
+                  <span className="screen__station" lang={lang}>
+                    {r.station ? `${r.station.icon ?? ''} ${r.station.label[lang]}` : ''}
+                  </span>
+                  <button
+                    type="button"
+                    className="screen__tv"
+                    aria-pressed={tv}
+                    aria-label={tv ? L('tvOff') : L('tvOn')}
+                    title={tv ? L('tvOff') : L('tvOn')}
+                    onClick={() => setTv((x) => !x)}
+                  >
+                    {tv ? '✕' : `📺 ${L('tv')}`}
+                  </button>
+                </div>
+              ) : null}
+              <div aria-live="polite" aria-atomic="true">
                 {r.empty && r.status !== 'loading' ? (
                   <div className="soon" data-testid="coming-soon">
                     <p className="soon__title">
@@ -235,7 +281,6 @@ export function RadioCabinet() {
                   </button>
                 ) : (
                   <div className="nowcard">
-                    <p className="nowcard__label">{L('nowPlaying')}</p>
                     <p className="nowcard__title" data-testid="now-title" key={title}>
                       {title || statusLine || '…'}
                     </p>
@@ -261,8 +306,26 @@ export function RadioCabinet() {
                   </div>
                 )}
               </div>
-            </section>
+              {statusLine && r.powered && r.status !== 'empty' && title ? (
+                <p className="status" role="status">
+                  {statusLine}
+                </p>
+              ) : null}
+              {!r.powered && r.status === 'error' ? (
+                <p className="status" role="status">
+                  {statusLine}
+                </p>
+              ) : null}
+              {r.powered && track?.np.fallback ? (
+                <p className="status">{L('fallbackMode')}</p>
+              ) : null}
+            </div>
+          </section>
 
+          <section className="stations" aria-labelledby="stations-title">
+            <h2 className="stations__title" id="stations-title">
+              {L('stations')}
+            </h2>
             <StationKeys
               stations={r.dial}
               currentId={r.station?.id}
@@ -270,64 +333,58 @@ export function RadioCabinet() {
               groupLabel={L('stations')}
               onTune={r.tuneTo}
             />
-            {statusLine && r.powered && r.status !== 'empty' && title ? (
-              <p className="status" role="status">
-                {statusLine}
-              </p>
-            ) : null}
-            {!r.powered && r.status === 'error' ? (
-              <p className="status" role="status">
-                {statusLine}
-              </p>
-            ) : null}
-            {r.powered && track?.np.fallback ? <p className="status">{L('fallbackMode')}</p> : null}
+            <p className="keyhint" lang={lang}>
+              {L('keysHint')}
+            </p>
           </section>
 
-          <section className="cabinet__right">
+          <section className="speaker" aria-label={L('volume')}>
             <div className="grille" aria-hidden="true">
               <div className="grille__cloth" />
               <div className="grille__slats" />
             </div>
-            <VuMeter
-              active={playing}
-              volume={r.volume}
-              seed={track?.np.slotStart ?? 1}
-              reducedMotion={reducedMotion}
-            />
-            <div className="controls">
-              <Knob
-                labelTe={tr('te', 'volume')}
-                labelEn={tr('en', 'volume')}
-                ariaLabel={L('volume')}
-                value={r.volume}
-                min={0}
-                max={100}
-                step={5}
-                valueText={(v) => `${L('volumeValue')} ${Math.round(v)}%`}
-                onChange={r.setVolume}
-                decreaseLabel={L('decrease')}
-                increaseLabel={L('increase')}
+            <div className="speaker__meters">
+              <VuMeter
+                active={playing}
+                volume={r.volume}
+                seed={track?.np.slotStart ?? 1}
+                reducedMotion={reducedMotion}
               />
-              <Knob
-                labelTe={tr('te', 'tuningKnob')}
-                labelEn={tr('en', 'tuningKnob')}
-                ariaLabel={L('tuningKnob')}
-                value={dialIndex}
-                min={0}
-                max={Math.max(0, r.dial.length - 1)}
-                step={1}
-                detents
-                valueText={(v) => {
-                  const st = r.dial[Math.round(v)];
-                  return st ? `${st.freq} MHz ${st.label[lang]}` : L('stationValue');
-                }}
-                onChange={(v) => {
-                  const st = r.dial[v];
-                  if (st) r.tuneTo(st.id);
-                }}
-                decreaseLabel={L('decrease')}
-                increaseLabel={L('increase')}
-              />
+              <div className="controls">
+                <Knob
+                  labelTe={tr('te', 'volume')}
+                  labelEn={tr('en', 'volume')}
+                  ariaLabel={L('volume')}
+                  value={r.volume}
+                  min={0}
+                  max={100}
+                  step={5}
+                  valueText={(v) => `${L('volumeValue')} ${Math.round(v)}%`}
+                  onChange={r.setVolume}
+                  decreaseLabel={L('decrease')}
+                  increaseLabel={L('increase')}
+                />
+                <Knob
+                  labelTe={tr('te', 'tuningKnob')}
+                  labelEn={tr('en', 'tuningKnob')}
+                  ariaLabel={L('tuningKnob')}
+                  value={dialIndex}
+                  min={0}
+                  max={Math.max(0, r.dial.length - 1)}
+                  step={1}
+                  detents
+                  valueText={(v) => {
+                    const st = r.dial[Math.round(v)];
+                    return st ? `${st.freq} MHz ${st.label[lang]}` : L('stationValue');
+                  }}
+                  onChange={(v) => {
+                    const st = r.dial[v];
+                    if (st) r.tuneTo(st.id);
+                  }}
+                  decreaseLabel={L('decrease')}
+                  increaseLabel={L('increase')}
+                />
+              </div>
             </div>
           </section>
         </div>
@@ -388,7 +445,7 @@ export function RadioCabinet() {
         lang={lang}
         title={`${name[lang]} — ${L('about')}`}
         body={L('aboutBody')}
-        sync={L('aboutSync')}
+        sync={L(r.live ? 'aboutSyncLive' : 'aboutSync')}
         artist={info?.artistName ?? ''}
         channelsLabel={L('channels')}
         channels={info?.channels ?? []}
