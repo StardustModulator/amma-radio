@@ -10,6 +10,7 @@ const YT_STUB = `
     el.replaceWith(f);
     this.f = f; this.opts = opts; this.state = -1; this.t = 0; this.d = 0; this.vid = '';
     var self = this;
+    window.__ytPlayer = this;
     setTimeout(function () { opts.events && opts.events.onReady && opts.events.onReady({ target: self }); }, 50);
   }
   Player.prototype.loadVideoById = function (o) {
@@ -25,6 +26,7 @@ const YT_STUB = `
   Player.prototype.getCurrentTime = function () { return this.t; };
   Player.prototype.getDuration = function () { return 0; };
   Player.prototype.getPlayerState = function () { return this.state; };
+  Player.prototype.getVideoUrl = function () { return 'https://www.youtube.com/watch?v=' + this.vid; };
   Player.prototype.setVolume = function () {};
   Player.prototype.mute = function () {};
   Player.prototype.unMute = function () {};
@@ -169,7 +171,7 @@ for (const size of [
   { name: 'desktop', width: 1280, height: 900 },
   { name: 'mobile 360', width: 360, height: 740 },
 ]) {
-  test(`POWER button is on the top rail and visible without scrolling (${size.name})`, async ({
+  test(`POWER button is in the header and visible without scrolling (${size.name})`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: size.width, height: size.height });
@@ -179,7 +181,9 @@ for (const size of [
     const p = (await power.boundingBox())!;
     const plate = (await page.locator('.nameplate').boundingBox())!;
     const dial = (await page.getByTestId('dial').boundingBox())!;
-    expect(p.y + p.height).toBeLessThanOrEqual(plate.y + 1); // above the nameplate
+    // phones: above the nameplate; computers: one header row, POWER on its left
+    const beforePlate = p.y + p.height <= plate.y + 1 || p.x + p.width <= plate.x + 1;
+    expect(beforePlate).toBe(true);
     expect(p.y).toBeLessThan(dial.y);
     expect(p.height).toBeGreaterThanOrEqual(44); // comfortable tap target
     await power.click();
@@ -256,4 +260,50 @@ test('changes station like a real radio: ◀ ▶, arrow keys, dial markers, keys
     () => ((window as unknown as { __ytLoads?: unknown[] }).__ytLoads ?? []).length,
   );
   expect(after).toBe(before);
+});
+
+test('every song starts from its first second, and the next one follows from 0:00', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.getByTestId('power').click();
+  await expect(page.getByTestId('now-title')).not.toHaveText(/^…?$/);
+  type StubPlayer = {
+    t: number;
+    state: number;
+    opts: { events: { onStateChange: (e: { target: unknown; data: number }) => void } };
+  };
+  type W = { __ytLoads: { videoId: string; startSeconds?: number }[]; __ytPlayer: StubPlayer };
+  const loads = () => page.evaluate(() => (window as unknown as W).__ytLoads ?? []);
+  await expect.poll(async () => (await loads()).length).toBeGreaterThan(0);
+  expect((await loads())[0]?.startSeconds ?? 0).toBe(0);
+
+  // The song plays a little, then ends: the next one loads, again from 0:00.
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => {
+    const p = (window as unknown as W).__ytPlayer;
+    p.t = 42;
+  });
+  await page.waitForTimeout(700);
+  await page.evaluate(() => {
+    const p = (window as unknown as W).__ytPlayer;
+    p.state = 0;
+    p.opts.events.onStateChange({ target: p, data: 0 });
+  });
+  await expect.poll(async () => (await loads()).length).toBe(2);
+  const [first, second] = await loads();
+  expect(second?.startSeconds ?? 0).toBe(0);
+  expect(second?.videoId).not.toBe(first?.videoId);
+});
+
+test('?mode=live joins the song in progress at the shared position', async ({ page }) => {
+  await page.goto('./?mode=live');
+  await page.getByTestId('power').click();
+  const loads = () =>
+    page.evaluate(
+      () => (window as unknown as { __ytLoads?: { startSeconds?: number }[] }).__ytLoads ?? [],
+    );
+  await expect.poll(async () => (await loads()).length).toBeGreaterThan(0);
+  const [first] = await loads();
+  expect(first?.startSeconds ?? 0).toBeGreaterThan(0);
 });

@@ -10,6 +10,8 @@ const en = {
   nowPlaying: 'Now playing',
   next: 'Next',
   live: 'LIVE',
+  keysHint:
+    'Keyboard: ← → change station · 1–8 jump to a station · Space turns the radio on or off',
   tuning: 'Tuning…',
   adBreak: 'Ad break',
   remaining: 'left',
@@ -20,6 +22,8 @@ const en = {
   close: 'Close',
   aboutBody: 'Music plays through YouTube’s official player; all songs ©',
   aboutSync:
+    'Every song plays from its very first note, one after another, like a radio programme. New songs join automatically.',
+  aboutSyncLive:
     'Like real radio, everyone hears the same song at the same moment. New songs join automatically.',
   channels: 'YouTube channels',
   language: 'Display language',
@@ -58,6 +62,7 @@ const te: Record<I18nKey, string> = {
   nowPlaying: 'ఇప్పుడు వింటున్నారు',
   next: 'తదుపరి',
   live: 'లైవ్',
+  keysHint: 'కీబోర్డ్: ← → స్టేషన్ మార్చండి · 1–8 నేరుగా స్టేషన్‌కి · స్పేస్ రేడియో ఆన్ / ఆఫ్',
   tuning: 'ట్యూనింగ్…',
   adBreak: 'ప్రకటన',
   remaining: 'మిగిలింది',
@@ -67,7 +72,8 @@ const te: Record<I18nKey, string> = {
   about: 'గురించి',
   close: 'మూసివేయండి',
   aboutBody: 'పాటలు యూట్యూబ్ అధికారిక ప్లేయర్ ద్వారా ప్లే అవుతాయి; అన్ని పాటలు ©',
-  aboutSync: 'నిజమైన రేడియోలాగే, అందరూ ఒకే సమయంలో ఒకే పాట వింటారు. కొత్త పాటలు వాటంతట అవే చేరుతాయి.',
+  aboutSync: 'ప్రతి పాట మొదటి స్వరం నుంచే, ఒకదాని తర్వాత ఒకటి, రేడియో కార్యక్రమంలా వినిపిస్తుంది. కొత్త పాటలు వాటంతట అవే చేరుతాయి.',
+  aboutSyncLive: 'నిజమైన రేడియోలాగే, అందరూ ఒకే సమయంలో ఒకే పాట వింటారు. కొత్త పాటలు వాటంతట అవే చేరుతాయి.',
   channels: 'యూట్యూబ్ ఛానెల్స్',
   language: 'ప్రదర్శన భాష',
   pictureWindow: 'చిత్ర గవాక్షం',

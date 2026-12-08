@@ -2,14 +2,17 @@
 
 _Songs from Amma's heart, a never-ending stream · అమ్మ మనసు పాటలు, ఆగని అమృతధార_
 
-A 1950s valve-radio web app that plays Amma's YouTube songs **like real radio**: every listener hears the
-same song at the same second, it plays forever, and **everything she uploads joins by itself**: videos and
-Shorts, on all of her channels. Nobody lists songs anywhere. No servers, no database, no cost: GitHub
+A 1950s valve-radio web app that plays Amma's YouTube songs **like a radio programme**: press POWER and
+the songs play one after another, **each from its very first note**, forever, and **everything she
+uploads joins by itself**: videos and Shorts, on all of her channels. Works on phones and computers
+(keyboard: ← → change station, 1–8 jump to one, Space turns it on/off). Nobody lists songs anywhere. No servers, no database, no cost: GitHub
 Actions + GitHub Pages.
 
 **Live:** https://stardustmodulator.github.io/amma-radio/ · **Health:** [`#status`](https://stardustmodulator.github.io/amma-radio/#status)
 
-![screenshot](docs/screenshot.png)
+| Computer                                 | Phone                         |
+| ---------------------------------------- | ----------------------------- |
+| ![computer](docs/screenshot-desktop.jpg) | ![phone](docs/screenshot.png) |
 
 ---
 
@@ -128,14 +131,23 @@ schedule.
 
 ---
 
-## How the sync works
+## How the schedule and playback work
 
 ```
 time ─────────────────────────────────────────────────────────────────────▶
        │ song A (237 s) │ song B (207 s) │ song C (240 s) │ NEW upload │ …
        ▲ start=1795100000000   ▲ start = A.start + 237 000 ms      ▲ inserted after the 10-min lock
-                 you open the radio here → play B from second 63
+                 you open the radio here → B plays from 0:00, then C from 0:00, …
 ```
+
+**Two ways to listen.** The station's programme (what plays, in which order) is the same for everyone.
+
+- **Default: every song from its first note.** Turning the radio on (or changing station) starts the song
+  that's on air _from the beginning_; when it ends, the next one starts from 0:00. Ads, buffering and
+  pauses delay your programme a little instead of cutting into the song.
+- **`?mode=live`** (e.g. `…/amma-radio/?mode=live`): strict "real radio". Every listener hears the same
+  second, so you join the song in progress (at 0:50, 1:21, …) and after an ad the song jumps ahead to
+  where everyone else is. The rest of this section describes this mode's clock sync.
 
 - The job writes **absolute start times** (unix ms) 48 h ahead. Adding songs never shifts what's playing.
 - Each full pass is a **seeded shuffle** (same order for everyone), no immediate repeats across passes.
@@ -153,7 +165,7 @@ time ─────────────────────────
 ## YouTube rules we follow
 
 - Audio only via the official IFrame player; never downloaded, proxied or re-streamed.
-- The player is always visible (≥ 240×240 "Picture Window"), never covered; **TV** makes it bigger.
+- The player is always visible (≥ 200×200 "Picture Window"), never covered; **TV** makes it bigger.
 - Playback starts only after **POWER** is pressed and the window is at least half on screen.
 - Referrer is not suppressed. The API key never reaches the browser (CI checks `grep -r AIza dist`).
 
@@ -161,9 +173,9 @@ time ─────────────────────────
 
 - **Phones:** YouTube usually stops when the screen locks or the browser goes to the background. Lock-screen
   controls may not appear on every device. That's a platform limit, not a bug.
-- YouTube may show ads on monetized videos; the radio waits them out and re-syncs.
+- YouTube may show ads on monetized videos; the radio waits them out (the song starts after the ad).
 - GitHub's hourly schedule is best-effort: a new upload usually appears within 1–3 hours.
-- Listeners are in sync to about ±1–2 s (HTTP `Date` header has 1-second resolution).
+- In `?mode=live`, listeners are in sync to about ±1–2 s (HTTP `Date` header has 1-second resolution).
 
 ## Troubleshooting
 

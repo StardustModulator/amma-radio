@@ -44,6 +44,38 @@ export async function loadRadioData(): Promise<RadioData> {
 
 const LS_STATION = 'amma-radio:station';
 
+/** What the player was told to play. Times are schedule (listener) times in unix ms. */
+interface Current {
+  key: string;
+  id: string;
+  filler?: { id: string; dur: number };
+  stationId: string;
+  slotStart: number;
+  endsAt: number;
+  loadedAt: number;
+}
+
+/**
+ * `?mode=live` keeps the strict "real radio" behaviour: every listener hears the same second, so
+ * tuning in joins the song in progress. By default each song plays from its first second.
+ */
+function liveMode(): boolean {
+  try {
+    return new URLSearchParams(window.location.search).get('mode') === 'live';
+  } catch {
+    return false;
+  }
+}
+
+/** The video the player has loaded ('' before the first one). */
+function loadedVideoUrl(p: YT.Player): string {
+  try {
+    return p.getVideoUrl() ?? '';
+  } catch {
+    return '';
+  }
+}
+
 /** Station from a shared link (?station=bhakti), else the last one listened to. */
 function initialStationId(): string | undefined {
   try {
@@ -110,13 +142,16 @@ export function useRadio(
   const playerRef = useRef<YT.Player | undefined>(undefined);
   const readyRef = useRef(false);
   const badIds = useRef(new Set<string>());
-  const current = useRef<
-    { key: string; id: string; filler?: { id: string; dur: number } } | undefined
-  >(undefined);
+  const current = useRef<Current | undefined>(undefined);
   const poweredRef = useRef(false);
   const volumeRef = useRef(volume);
   const fadeRef = useRef(1);
   const adRef = useRef(false);
+  const live = useMemo(liveMode, []);
+  /** Listener time = clock − lag (0 in live mode); see the sync loop. */
+  const lagRef = useRef(0);
+  const lastRealRef = useRef(0);
+  const now = useCallback(() => clock.now() - (live ? 0 : lagRef.current), [clock, live]);
 
   /** Stations with something to play, in dial order (all of them if none has anything yet). */
   const dial = useMemo(() => {
@@ -205,26 +240,109 @@ export function useRadio(
   useEffect(() => {
     if (!powered || !data || !station) return;
     const fallback = data.schedule.fallbackOrder[station.id] ?? [];
-    const loop = () => {
-      const p = playerRef.current;
-      if (!p || !readyRef.current || !poweredRef.current) return;
+
+    const show = (np: NowPlaying, id: string) => {
+      const item = data.catalog.get(id);
+      setTrack({
+        np,
+        playingId: id,
+        item,
+        nextItem: np.next ? data.catalog.get(np.next.id) : undefined,
+      });
+      setMediaMetadata(
+        item
+          ? {
+              title: item.title,
+              artist:
+                data.info.channels.find((c) => c.id === item.channelId)?.label.en ??
+                data.info.artistName,
+              album: data.info.stationName.en,
+              videoId: id,
+            }
+          : undefined,
+      );
+    };
+
+    /** Empty station ("Coming soon"): silence the set but stay powered. */
+    const silence = (p: YT.Player) => {
+      if (current.current) {
+        current.current = undefined;
+        try {
+          p.stopVideo();
+        } catch {
+          /* ignore */
+        }
+      }
+      setTrack(undefined);
+      setMediaMetadata(undefined);
+      setStatus('empty');
+    };
+
+    // ---- default: every song from its first second ---------------------------------------
+    // The station's schedule still decides WHAT plays and in which order, but each listener
+    // has their own "listener time" (clock − lag) that only moves while a song is really
+    // playing. Tuning in starts the song on air from 0:00; ads, buffering and pauses delay
+    // the programme instead of cutting into the song; the next song starts when this one ends.
+
+    /** Load the song scheduled at listener time `from` (skipping unplayable ones), from 0:00. */
+    const begin = (p: YT.Player, from: number, prev?: Current) => {
+      let np = nowPlaying(data.schedule, station.id, from, durationOf);
+      for (let i = 0; np && i < 50; i++) {
+        // (If the hourly refresh moved the schedule, don't replay the song that just ended.)
+        const again = prev !== undefined && np.id === prev.id && np.slotStart < prev.endsAt;
+        if (!badIds.current.has(np.id) && !again) break;
+        np = nowPlaying(data.schedule, station.id, np.endsAt, durationOf);
+      }
+      if (!np || badIds.current.has(np.id)) return silence(p);
+      const real = clock.now();
+      lagRef.current = real - np.slotStart;
+      p.loadVideoById({ videoId: np.id, startSeconds: 0 });
+      if (prev) playStatic(volumeRef.current, poweredRef.current);
+      current.current = {
+        key: `${station.id}:${np.slotStart}:${np.id}`,
+        id: np.id,
+        stationId: station.id,
+        slotStart: np.slotStart,
+        endsAt: np.endsAt,
+        loadedAt: real,
+      };
+      adRef.current = false;
+      show(np, np.id);
+      setStatus('playing');
+    };
+
+    const fromStartTick = (p: YT.Player) => {
+      const real = clock.now();
+      const dt = lastRealRef.current ? Math.max(0, real - lastRealRef.current) : 0;
+      lastRealRef.current = real;
+      const cur = current.current;
+      if (!cur || cur.stationId !== station.id) return begin(p, real); // power on / new station
+      if (!cur.key) return begin(p, cur.endsAt, cur); // this song can't play here → the next one
+      const state = p.getPlayerState();
+      const ours = real - cur.loadedAt > 1000 && loadedVideoUrl(p).includes(cur.id);
+      if (ours && state === 0) return begin(p, cur.endsAt, cur); // song finished → next, from 0:00
+      if (state === 2 || state === 5 || state === -1) p.playVideo();
+      const playerDur = p.getDuration();
+      const isAd =
+        state === 1 &&
+        playerDur > 0 &&
+        Math.abs(playerDur - (cur.endsAt - cur.slotStart) / 1000) > 3;
+      if (state === 1 && ours && !isAd)
+        lagRef.current = real - (cur.slotStart + p.getCurrentTime() * 1000);
+      else lagRef.current += dt; // loading, an ad, buffering, paused: the song waits for us
+      if (isAd !== adRef.current) {
+        adRef.current = isAd;
+        setStatus(isAd ? 'ad' : 'playing');
+      }
+      // Safety net if the player never reports the end.
+      if (real - lagRef.current > cur.endsAt + 5000) begin(p, cur.endsAt, cur);
+    };
+
+    // ---- ?mode=live: everyone hears the same second (joins songs in progress) ---------------
+    const liveTick = (p: YT.Player) => {
       const t = clock.now();
       const np = nowPlaying(data.schedule, station.id, t, durationOf);
-      if (!np) {
-        // Empty station ("Coming soon"): silence the set but stay powered.
-        if (current.current) {
-          current.current = undefined;
-          try {
-            p.stopVideo();
-          } catch {
-            /* ignore */
-          }
-        }
-        setTrack(undefined);
-        setMediaMetadata(undefined);
-        setStatus('empty');
-        return;
-      }
+      if (!np) return silence(p);
       const key = `${station.id}:${np.slotStart}:${np.id}`;
       const cur = current.current;
       if (!cur || cur.key !== key) {
@@ -242,27 +360,17 @@ export function useRadio(
         }
         p.loadVideoById({ videoId: id, startSeconds: Math.max(0, start) });
         if (cur?.key) playStatic(volumeRef.current, poweredRef.current);
-        current.current = { key, id, filler };
+        current.current = {
+          key,
+          id,
+          filler,
+          stationId: station.id,
+          slotStart: np.slotStart,
+          endsAt: np.endsAt,
+          loadedAt: t,
+        };
         adRef.current = false;
-        const item = data.catalog.get(id);
-        setTrack({
-          np,
-          playingId: id,
-          item,
-          nextItem: np.next ? data.catalog.get(np.next.id) : undefined,
-        });
-        setMediaMetadata(
-          item
-            ? {
-                title: item.title,
-                artist:
-                  data.info.channels.find((c) => c.id === item.channelId)?.label.en ??
-                  data.info.artistName,
-                album: data.info.stationName.en,
-                videoId: id,
-              }
-            : undefined,
-        );
+        show(np, id);
         setStatus(filler ? 'tuning' : 'playing');
         return;
       }
@@ -285,10 +393,17 @@ export function useRadio(
         p.seekTo(expected, true);
       if (cur.filler) setStatus('playing');
     };
+
+    const loop = () => {
+      const p = playerRef.current;
+      if (!p || !readyRef.current || !poweredRef.current) return;
+      if (live) liveTick(p);
+      else fromStartTick(p);
+    };
     loop();
     const iv = window.setInterval(loop, 500);
     return () => window.clearInterval(iv);
-  }, [powered, data, station, clock, durationOf, tick]);
+  }, [powered, data, station, clock, durationOf, tick, live]);
 
   // ---- controls
   const powerOn = useCallback(async () => {
@@ -299,6 +414,7 @@ export function useRadio(
     if (windowRef.current) await whenHalfVisible(windowRef.current);
     fadeRef.current = 0;
     current.current = undefined;
+    lastRealRef.current = 0;
     setPowered(true);
     const t0 = performance.now();
     const fade = () => {
@@ -377,6 +493,9 @@ export function useRadio(
     volume,
     track,
     clock,
+    /** Where the programme is for THIS listener (unix ms); drives the progress bar. */
+    now,
+    live,
     powerOn,
     powerOff,
     dial,

@@ -1,7 +1,8 @@
 # Plan
 
-**Goal:** a free, server-less "real radio" for Amma's YouTube songs. Everyone hears the same song at the
-same second; **everything she uploads joins by itself** (videos and Shorts, on every channel); vintage
+**Goal:** a free, server-less "real radio" for Amma's YouTube songs. Everyone shares one programme per
+station and every song plays from its first note (`?mode=live` keeps strict same-second sync);
+**everything she uploads joins by itself** (videos and Shorts, on every channel); vintage
 valve-radio look; Telugu first.
 
 ## Architecture
