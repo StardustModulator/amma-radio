@@ -5,15 +5,6 @@
     "mix": {
       "cycleIndex": 11,
       "remaining": [
-        "ck325dM7XUw",
-        "Ph8f5MwcEX0",
-        "dMaBhNTFnBM",
-        "vCDiwk2TNKA",
-        "0lo9XJL_l7k",
-        "zzHzZfTPq5Y",
-        "MBSRmUoXzw8",
-        "nBoOHVcL9ik",
-        "5TaJQpBEdiQ",
         "ac6Vkk4D5Bw",
         "ZC9TcVe48w0",
         "ufIdqIK1Tx4",
@@ -65,20 +56,21 @@
         "4xLPeN4iF68",
         "Hq6z8IM-18c",
         "cOuMn21bQMs",
-        "KHYcQiL9OYY"
+        "KHYcQiL9OYY",
+        "ck325dM7XUw",
+        "Ph8f5MwcEX0",
+        "dMaBhNTFnBM",
+        "vCDiwk2TNKA",
+        "0lo9XJL_l7k",
+        "zzHzZfTPq5Y",
+        "MBSRmUoXzw8",
+        "nBoOHVcL9ik",
+        "5TaJQpBEdiQ"
       ]
     },
     "bhakti": {
       "cycleIndex": 15,
       "remaining": [
-        "7hd86YqRk8I",
-        "bOejmlXxKnk",
-        "g5U_g4W0gfU",
-        "0kzf3Cm7lDU",
-        "t8MzXo9ZX4M",
-        "Ycjc8tLUa74",
-        "UZL2Dl7DrB4",
-        "NLtGwJcRX2E",
         "_IJeznovQAc",
         "cs8WXW6t7SA",
         "Zz8dq1fV3Co",
@@ -108,57 +100,65 @@
       "aired": [
         "gDRmOIyG6pk",
         "3iLjR62K4Z0",
-        "0lo9XJL_l7k"
+        "0lo9XJL_l7k",
+        "7hd86YqRk8I",
+        "bOejmlXxKnk",
+        "g5U_g4W0gfU",
+        "0kzf3Cm7lDU",
+        "t8MzXo9ZX4M",
+        "Ycjc8tLUa74",
+        "UZL2Dl7DrB4",
+        "NLtGwJcRX2E"
       ]
     },
     "telugu": {
-      "cycleIndex": 127,
+      "cycleIndex": 129,
       "remaining": [
-        "7HdPLEWPqME",
-        "Hi7rfkw8UPc",
+        "MFfhIWAdU78",
         "ehy6Ge-5XbA",
+        "QXwso3nUAj4",
+        "zzHzZfTPq5Y",
         "vCDiwk2TNKA",
-        "Hq6z8IM-18c",
-        "QXwso3nUAj4"
+        "Hq6z8IM-18c"
       ],
       "aired": [
-        "kF4pd2pb_so",
-        "zzHzZfTPq5Y",
-        "MFfhIWAdU78"
+        "7HdPLEWPqME",
+        "Hi7rfkw8UPc",
+        "kF4pd2pb_so"
       ]
     },
     "hindi": {
-      "cycleIndex": 205,
-      "remaining": [],
+      "cycleIndex": 209,
+      "remaining": [
+        "N4ACSVsMS6w",
+        "KHYcQiL9OYY"
+      ],
       "aired": [
         "5TaJQpBEdiQ",
-        "ck325dM7XUw",
-        "KHYcQiL9OYY",
-        "N4ACSVsMS6w"
+        "ck325dM7XUw"
       ]
     },
     "english": {
-      "cycleIndex": 136,
+      "cycleIndex": 138,
       "remaining": [
-        "yFLyRXI2z2k",
-        "4xLPeN4iF68",
-        "cOuMn21bQMs"
+        "ZC9TcVe48w0"
       ],
       "aired": [
-        "ZC9TcVe48w0",
-        "mAV5seGJIYg",
         "d1MjIkkfY6I",
-        "f9jkWFmt1FA"
+        "f9jkWFmt1FA",
+        "4xLPeN4iF68",
+        "mAV5seGJIYg",
+        "cOuMn21bQMs",
+        "yFLyRXI2z2k"
       ]
     },
     "spanish": {
-      "cycleIndex": 248,
-      "remaining": [
-        "VL6_TMqCN7g"
-      ],
+      "cycleIndex": 252,
+      "remaining": [],
       "aired": [
-        "A1wsiJhTQJI",
-        "upRoDSqfnOs"
+        "VL6_TMqCN7g",
+        "upRoDSqfnOs",
+        "A1wsiJhTQJI"
       ]
     },
     "french": {
@@ -167,18 +167,50 @@
       "aired": []
     },
     "katha": {
-      "cycleIndex": 45,
-      "remaining": [
-        "06AU69Kan8Y",
-        "gci0lCNK-Fg",
-        "1HeGvfl3Tkc",
-        "GxelBisqT38",
-        "lh09nT9gVnM",
-        "UtAEGcj2LKo"
-      ],
+      "cycleIndex": 46,
+      "remaining": [],
       "aired": [
+        "1HeGvfl3Tkc",
+        "UtAEGcj2LKo",
+        "GxelBisqT38",
+        "H5vo_UcL6Zo",
+        "lh09nT9gVnM",
+        "OgTi1aIdiTI",
+        "gci0lCNK-Fg",
+        "06AU69Kan8Y",
+        "csipprNkC2k",
+        "xr8vZEUcPyg",
+        "btS9oKk0yp0",
+        "Bg22P0HI288",
+        "RF3JDrCJMPM",
+        "-pubPtkc1eM",
+        "b8tev2uZw80",
+        "OHGjrldOmPQ",
+        "2RE3B7guhjg",
+        "MN1kzLthrW0",
+        "_9bLusreLf8",
+        "q8_O0GBsnXM",
+        "SfWIbbo7zqA",
+        "s0BM5qnSuog",
+        "kMwQAKmoNdQ",
+        "A9ba8B8KTX0",
+        "goQJfvEXtkI",
+        "3Iq1mf77wB8",
+        "-1M1gUFw9t4",
+        "cTaI_nwzXKQ",
+        "DgPYbeVHzHc",
+        "49PrnTgp9RA",
+        "MHPjWz3QRtU",
+        "FbDXXz_wuPc",
+        "-RY0BB15oTc",
+        "ORm7A4JFf2A",
+        "sfSp8kSWnM4",
+        "QpXE9sojAds",
+        "d3bSQSSLDsA",
         "jzjAz_P2pHU",
         "KXoX325bbu4",
+        "d3U0rkdJalE",
+        "6vuZCfiGtVE",
         "mq18sEi9Ygc"
       ]
     }
