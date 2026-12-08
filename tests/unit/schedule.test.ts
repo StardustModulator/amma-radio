@@ -4,6 +4,7 @@ import {
   cycleOrder,
   emptyState,
   slotEnd,
+  uploadOrder,
   type ScheduleInput,
 } from '../../src/lib/schedule';
 import type { Slot, StationConfig } from '../../src/lib/types';
@@ -12,7 +13,8 @@ const station: StationConfig = {
   id: 'all',
   freq: '88.5',
   label: { en: 'All', te: 'అన్ని' },
-  channels: '*',
+  short: { en: 'ALL', te: 'అన్ని' },
+  match: {},
 };
 const rules = { horizonHours: 6, lockMinutes: 10, newUploadWindowDays: 7 };
 const NOW = Date.UTC(2026, 10, 19, 12, 0, 0);
@@ -125,7 +127,7 @@ describe('buildSchedule', () => {
   });
 
   it('respects station channel filters', () => {
-    const st: StationConfig = { ...station, id: 'ch2', channels: ['UCother'] };
+    const st: StationConfig = { ...station, id: 'ch2', match: { channels: ['UCother'] } };
     const res = buildSchedule(
       st,
       [...catalog, song('o1', 200, { channelId: 'UCother' })],
@@ -135,5 +137,73 @@ describe('buildSchedule', () => {
       rules,
     );
     expect(new Set(res.slots.map((s) => s.id))).toEqual(new Set(['o1']));
+  });
+
+  it('only schedules what matches the station (kind, language, category)', () => {
+    const st: StationConfig = {
+      ...station,
+      id: 'bhakti',
+      match: { kind: 'song', category: 'bhakti' },
+    };
+    const mixed = [
+      song('b1', 200, { category: 'bhakti', lang: 'te' }),
+      song('b2', 200, { category: 'bhakti', lang: 'en' }),
+      song('g1', 200, { category: 'general' }),
+      song('k1', 200, { kind: 'katha', category: 'bhakti' }),
+    ];
+    const res = buildSchedule(st, mixed, [], emptyState(), NOW, rules);
+    expect(new Set(res.slots.map((s) => s.id))).toEqual(new Set(['b1', 'b2']));
+  });
+
+  it('a newly found OLD upload does not jump the queue', () => {
+    const first = buildSchedule(station, catalog, [], emptyState(), NOW, rules);
+    const later = NOW + 5 * 60_000;
+    // first seen now (e.g. an old Short the radio could not see before), but published long ago
+    const backfill = song('OLDSHORT', 120, { firstSeenAt: new Date(later).toISOString() });
+    const second = buildSchedule(
+      station,
+      [...catalog, backfill],
+      first.slots,
+      first.state,
+      later,
+      rules,
+    );
+    const firstPostLock = second.slots.find((s) => s.start >= later + 10 * 60_000);
+    expect(firstPostLock?.id).not.toBe('OLDSHORT');
+  });
+});
+
+describe('oldest-first stations (serials)', () => {
+  const katha: StationConfig = {
+    ...station,
+    id: 'katha',
+    match: { kind: 'katha' },
+    order: 'oldest-first',
+  };
+  const eps = [3, 1, 4, 2].map((n) =>
+    song(`ep${n}`, 300, {
+      kind: 'katha',
+      publishedAt: `2026-0${n}-01T00:00:00.000Z`,
+      firstSeenAt: new Date(NOW).toISOString(), // new uploads still play in order
+    }),
+  );
+
+  it('plays episodes in the order she uploaded them, then starts again', () => {
+    expect(uploadOrder(eps)).toEqual(['ep1', 'ep2', 'ep3', 'ep4']);
+    const { slots } = buildSchedule(katha, eps, [], emptyState(), NOW, {
+      ...rules,
+      horizonHours: 1,
+    });
+    expect(slots.slice(0, 8).map((s) => s.id)).toEqual([
+      'ep1',
+      'ep2',
+      'ep3',
+      'ep4',
+      'ep1',
+      'ep2',
+      'ep3',
+      'ep4',
+    ]);
+    expectContiguous(slots);
   });
 });

@@ -1,33 +1,41 @@
 name: Radio — refresh, build & deploy
 
+# Every run re-reads both of Amma's channels (videos AND Shorts), sorts every upload onto its
+# stations, rebuilds the 48-hour schedule and republishes the site. Nothing is hard-coded: a new
+# upload reaches the radio on the next run.
+
 on:
   schedule:
-    - cron: '17 * * * *' # hourly at :17
+    - cron: '17 * * * *' # hourly at :17 (GitHub often runs it later or skips some hours)
   push:
     branches: [main]
   workflow_dispatch:
     inputs:
       full_crawl:
-        description: 'Re-crawl every upload on every channel'
+        description: 'Re-check every upload on every channel from scratch'
         type: boolean
         default: false
+  # Lets an outside notifier (e.g. a YouTube upload hook) trigger a refresh right away:
+  # POST /repos/{owner}/{repo}/dispatches {"event_type":"refresh"}
+  repository_dispatch:
+    types: [refresh]
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 concurrency:
   group: radio
   cancel-in-progress: false
 
 jobs:
-  radio:
+  refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    timeout-minutes: 25
+    # The YouTube key lives in this environment (Settings → Environments → Youtube_API_Key).
+    environment: Youtube_API_Key
+    permissions:
+      contents: write
+      issues: write
     env:
       YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
     steps:
@@ -44,12 +52,17 @@ jobs:
         if: github.event_name != 'schedule'
         run: npm run lint && npm run typecheck && npm test
 
-      - name: Install yt-dlp (keyless channel listing; only used when YOUTUBE_API_KEY is not set)
+      - name: Which YouTube source?
+        run: |
+          if [ -n "$YOUTUBE_API_KEY" ]; then echo "Using the YouTube Data API key ✅";
+          else echo "::warning::No YouTube API key in the Youtube_API_Key environment: using the slower keyless listing."; fi
+
+      - name: Install yt-dlp (keyless channel listing; only used when there is no API key)
         if: env.YOUTUBE_API_KEY == ''
         run: pipx install yt-dlp || python3 -m pip install --user --break-system-packages yt-dlp
         continue-on-error: true
 
-      - name: Refresh playlist + schedules
+      - name: Refresh catalogue, stations + schedules
         run: npm run refresh
         env:
           FULL_CRAWL: ${{ inputs.full_crawl && '1' || '0' }}
@@ -67,6 +80,20 @@ jobs:
           done
           echo "::warning::Could not push data (will retry next run)"
 
+      - name: Open, update or close the "Radio needs attention" issue
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Radio needs attention"
+          num=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -s radio-alert.md ]; then
+            if [ -n "$num" ]; then gh issue edit "$num" --body-file radio-alert.md;
+            else gh issue create --title "$title" --body-file radio-alert.md; fi
+          elif [ -n "$num" ]; then
+            gh issue close "$num" --comment "All sorted again: every upload YouTube lists is on the radio or deliberately skipped."
+          fi
+
       - name: Build
         run: npm run build
         env:
@@ -79,5 +106,25 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+
+  deploy:
+    needs: refresh
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url || steps.retry.outputs.page_url }}
+    steps:
+      # GitHub Pages deploys fail now and then for reasons on GitHub's side; try once more.
       - id: deploy
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - name: Wait before retrying
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: retry
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5

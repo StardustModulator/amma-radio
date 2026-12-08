@@ -41,9 +41,23 @@ test.beforeEach(async ({ page }) => {
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ body: '' }));
 });
 
+type MinItem = { id: string; channelId: string; kind?: string; lang?: string; category?: string };
+
+async function catalog(page: import('@playwright/test').Page): Promise<MinItem[]> {
+  return page.evaluate(async () => (await fetch('data/catalog.min.json')).json());
+}
+const lastLoad = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => {
+    const l = (window as unknown as { __ytLoads?: { videoId: string }[] }).__ytLoads ?? [];
+    return l[l.length - 1]?.videoId;
+  });
+const key = (page: import('@playwright/test').Page, id: string) =>
+  page.getByTestId('station-keys').locator(`[data-station="${id}"]`);
+
 test('loads, powers on, plays in a visible ≥200×200 picture window', async ({ page }) => {
   await page.goto('./');
-  await expect(page.locator('h1')).toContainText('AriaAmruth Radio');
+  await expect(page.locator('h1')).toContainText('Amruthadhara Radio');
+  await expect(page.locator('h1')).toContainText('అమృతధార రేడియో');
   await expect(page.locator('html')).toHaveAttribute('lang', 'te');
   const lamp = page.getByTestId('onair');
   await expect(lamp).toHaveAttribute('data-on', 'false');
@@ -56,11 +70,13 @@ test('loads, powers on, plays in a visible ≥200×200 picture window', async ({
   );
   expect(loads.length).toBeGreaterThan(0);
 
-  // needle sits at the current station frequency (default: first station, 88.5)
+  // default station: Amma Mix at 88.6
   await expect(page.getByTestId('needle')).toHaveAttribute('data-freq', '88.6');
+  await expect(key(page, 'mix')).toHaveAttribute('aria-pressed', 'true');
 
   // player window: ≥200×200 and nothing covers its centre
   const win = page.getByTestId('picture-window');
+  await win.scrollIntoViewIfNeeded();
   const box = await win.boundingBox();
   expect(box!.width).toBeGreaterThanOrEqual(200);
   expect(box!.height).toBeGreaterThanOrEqual(200);
@@ -70,10 +86,11 @@ test('loads, powers on, plays in a visible ≥200×200 picture window', async ({
   });
   expect(topIsIframe).toBe('IFRAME');
 
-  // switch station with the TUNING knob's keyboard → needle moves to Hindi songs
+  // switch station with the TUNING knob's keyboard → Bhakti at 91.2
   await page.getByRole('slider', { name: /ట్యూనింగ్|TUNING/ }).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByTestId('needle')).toHaveAttribute('data-freq', '90.4');
+  await expect(page.getByTestId('needle')).toHaveAttribute('data-freq', '91.2');
+  await expect(key(page, 'bhakti')).toHaveAttribute('aria-pressed', 'true');
 
   // English toggle
   await page
@@ -81,59 +98,72 @@ test('loads, powers on, plays in a visible ≥200×200 picture window', async ({
     .getByRole('button', { name: 'English' })
     .click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByTestId('station-name')).toContainText('Bhakti');
 });
 
 test('usable at 360px wide', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('./');
+  await expect(page.getByTestId('station-keys')).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test('SONGS/STORIES keys, language push-buttons and "Coming soon" stations', async ({ page }) => {
+test('one key per station with songs; each key plays only its own songs', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByTestId('mode-songs')).toHaveAttribute('aria-pressed', 'true');
+  const cat = await catalog(page);
+  const keys = page.getByTestId('station-keys').getByRole('button');
+  const ids = await keys.evaluateAll((els) => els.map((e) => e.getAttribute('data-station')));
+  // stations with nothing to play yet (French) are hidden until her first upload
+  expect(ids).toContain('mix');
+  expect(ids).toContain('bhakti');
+  expect(ids).toContain('spanish');
+  if (!cat.some((c) => c.lang === 'fr')) expect(ids).not.toContain('french');
+
   await page.getByTestId('power').click();
   await expect(page.getByTestId('onair')).toHaveAttribute('data-on', 'true');
 
-  // Hindi songs exist → plays
-  await page.getByTestId('lang-row').getByRole('button', { name: 'हिन्दी' }).click();
-  await expect(page.getByTestId('needle')).toHaveAttribute('data-freq', '90.4');
-  await expect(page.getByTestId('now-title')).toContainText(/Hindi|हिन्दी|ह/);
-
-  // French songs: nothing yet → Coming soon, lamp off, nothing breaks
-  await page.getByTestId('lang-row').getByRole('button', { name: 'Français' }).click();
-  await expect(page.getByTestId('coming-soon')).toBeVisible();
-  await expect(page.getByTestId('onair')).toHaveAttribute('data-on', 'false');
-
-  // Stories → mood row appears; Telugu horror stories are coming soon too
-  await page.getByTestId('mode-stories').click();
-  await page.getByTestId('lang-row').getByRole('button', { name: 'తెలుగు' }).click();
-  await expect(page.getByTestId('mood-row')).toBeVisible();
-  await page.getByTestId('mood-row').getByRole('button', { name: /భయానక/ }).click();
-  await expect(page.getByTestId('coming-soon')).toContainText('త్వరలో');
-
-  // Back to Telugu songs → plays again
-  await page.getByTestId('mode-songs').click();
-  await expect(page.getByTestId('mood-row')).toHaveCount(0);
-  await expect(page.getByTestId('coming-soon')).toHaveCount(0);
-  await expect(page.getByTestId('onair')).toHaveAttribute('data-on', 'true');
+  const cases: [string, string, (c: MinItem) => boolean][] = [
+    ['spanish', '101.6', (c) => c.kind === 'song' && c.lang === 'es'],
+    ['bhakti', '91.2', (c) => c.kind === 'song' && c.category === 'bhakti'],
+    ['telugu', '93.8', (c) => c.kind === 'song' && c.lang === 'te' && c.category === 'general'],
+    ['english', '99', (c) => c.kind === 'song' && c.lang === 'en'],
+    ['katha', '106.8', (c) => c.kind === 'katha'],
+  ];
+  for (const [id, freq, belongs] of cases) {
+    const allowed = new Set(cat.filter(belongs).map((c) => c.id));
+    expect(allowed.size, id).toBeGreaterThan(0);
+    await key(page, id).click();
+    await expect(key(page, id)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('needle')).toHaveAttribute('data-freq', freq);
+    await expect(page.getByTestId('coming-soon')).toHaveCount(0);
+    await expect
+      .poll(async () => allowed.has((await lastLoad(page)) ?? ''), { message: id })
+      .toBe(true);
+  }
+  // remembered for next time
+  await page.reload();
+  await expect(page.getByTestId('needle')).toHaveAttribute('data-freq', '106.8');
 });
 
-type MinItem = { id: string; channelId: string; mode?: string; lang?: string };
-const TE_STORIES = 'UCRVSCAEXnJsDOn3yPQo3gPA';
-const EN_STORIES = 'UCQKMrYMfL82ZV2XNAM9IkAw';
+test('a shared link opens on its station', async ({ page }) => {
+  await page.goto('./?station=spanish');
+  await expect(page.getByTestId('freq-value')).toHaveText('101.6');
+  await expect(key(page, 'spanish')).toHaveAttribute('aria-pressed', 'true');
+});
 
-async function catalog(page: import('@playwright/test').Page): Promise<MinItem[]> {
-  return page.evaluate(async () => (await fetch('data/catalog.min.json')).json());
-}
-const lastLoad = (page: import('@playwright/test').Page) =>
-  page.evaluate(() => {
-    const l = (window as unknown as { __ytLoads?: { videoId: string }[] }).__ytLoads ?? [];
-    return l[l.length - 1]?.videoId;
-  });
+test('the #status page shows what the last refresh saw', async ({ page }) => {
+  await page.goto('./#status');
+  const status = page.getByTestId('status-page');
+  await expect(status).toBeVisible();
+  await expect(status).toContainText('Last checked');
+  await expect(status).toContainText('Amma Mix');
+  await expect(status).toContainText('Aria Amruth Songs');
+  await status.getByRole('link', { name: /Back to the radio|రేడియోకి/ }).click();
+  await expect(page.getByTestId('power')).toBeVisible();
+});
 
 for (const size of [
   { name: 'desktop', width: 1280, height: 900 },
@@ -157,54 +187,6 @@ for (const size of [
     await expect(page.getByTestId('onair')).toHaveAttribute('data-on', 'true');
   });
 }
-
-test('Telugu Stories plays Amma’s Telugu stories channel only', async ({ page }) => {
-  await page.goto('./');
-  const cat = await catalog(page);
-  const teStories = cat.filter((c) => c.channelId === TE_STORIES);
-  expect(teStories.length).toBeGreaterThan(0);
-  teStories.forEach((c) => expect([c.mode, c.lang]).toEqual(['stories', 'te']));
-
-  await page.getByTestId('power').click();
-  await page.getByTestId('mode-stories').click();
-  await page.getByTestId('lang-row').getByRole('button', { name: 'తెలుగు' }).click();
-  await expect(page.getByTestId('needle')).toHaveAttribute('data-freq', '98.2');
-  await expect(page.getByTestId('station-name')).toContainText('తెలుగు కథలు');
-  await expect(page.getByTestId('coming-soon')).toHaveCount(0);
-  await expect(page.getByTestId('now-title')).not.toHaveText(/^…?$/);
-  await expect.poll(() => lastLoad(page)).toBeTruthy();
-  const id = await lastLoad(page);
-  expect(teStories.map((c) => c.id)).toContain(id);
-
-  // ...and never leaks into Telugu Songs
-  await page.getByTestId('mode-songs').click();
-  await expect(page.getByTestId('needle')).toHaveAttribute('data-freq', '88.6');
-  await expect.poll(() => lastLoad(page)).not.toBe(id);
-  const songId = await lastLoad(page);
-  expect(cat.find((c) => c.id === songId)?.channelId).not.toBe(TE_STORIES);
-});
-
-test('English, Spanish and French Stories play Amma’s English stories channel', async ({
-  page,
-}) => {
-  await page.goto('./');
-  const cat = await catalog(page);
-  const enIds = cat.filter((c) => c.channelId === EN_STORIES).map((c) => c.id);
-  expect(enIds.length).toBeGreaterThan(0);
-  await page.getByTestId('power').click();
-  await page.getByTestId('mode-stories').click();
-  for (const [btn, freq] of [
-    ['English', '101.8'],
-    ['Español', '103.6'],
-    ['Français', '105.4'],
-  ] as const) {
-    await page.getByTestId('lang-row').getByRole('button', { name: btn }).click();
-    await expect(page.getByTestId('needle')).toHaveAttribute('data-freq', String(Number(freq)));
-    await expect(page.getByTestId('freq-value')).toHaveText(freq);
-    await expect(page.getByTestId('coming-soon')).toHaveCount(0);
-    await expect.poll(async () => enIds.includes((await lastLoad(page)) ?? '')).toBe(true);
-  }
-});
 
 test('changes station like a real radio: ◀ ▶, arrow keys, dial markers, keys stay in sync', async ({
   page,
@@ -235,37 +217,32 @@ test('changes station like a real radio: ◀ ▶, arrow keys, dial markers, keys
   await page.waitForTimeout(800);
   await page.getByTestId('station-prev').click();
 
-  // ▶ walks the dial; empty stations are skipped
+  // ▶ walks every station on the dial and wraps around
+  const onDial = await page
+    .getByTestId('station-keys')
+    .getByRole('button')
+    .evaluateAll((els) => els.length);
   const seen: string[] = [];
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < onDial + 1; i++) {
     await page.getByTestId('station-next').click();
     await expect(page.getByTestId('dial')).toHaveAttribute('data-tuning', 'true');
     seen.push((await page.getByTestId('freq-value').textContent()) ?? '');
   }
-  expect(seen).toContain('98.2'); // crossed into the STORIES band
-  expect(seen).toContain('88.6'); // wrapped around
-  for (const f of seen) {
-    const st = page.locator(`.dial__station:has(b:text-is("${f}"))`);
-    await expect(st).not.toHaveClass(/dial__station--empty/);
-  }
+  expect(seen).toContain('106.8'); // Katha, the last station
+  expect(seen[seen.length - 1]).toBe('91.2'); // wrapped past Mix back to Bhakti
+  expect(new Set(seen).size).toBe(onDial);
 
-  // land on Telugu stories via a dial marker → the STORIES key + తెలుగు button follow
-  await page.locator('[data-station="stories-te"]').click();
-  await expect(page.getByTestId('mode-stories')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('lang-row').getByRole('button', { name: 'తెలుగు' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  // a dial marker tunes the station and its key follows
+  await page.locator('.dial__stations [data-station="hindi"]').click();
+  await expect(key(page, 'hindi')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('freq-value')).toHaveText('96.4');
 
-  // ← goes back across the band edge to the last non-empty songs station
+  // ← → anywhere on the page
   await page.locator('body').click({ position: { x: 5, y: 5 } });
   await page.keyboard.press('ArrowLeft');
-  await expect(page.getByTestId('mode-songs')).toHaveAttribute('aria-pressed', 'true');
-  const f = Number(await page.getByTestId('freq-value').textContent());
-  expect(f).toBeLessThan(98);
+  await expect(key(page, 'telugu')).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByTestId('freq-value')).toHaveText('98.2');
-  await expect(page.getByTestId('mode-stories')).toHaveAttribute('aria-pressed', 'true');
+  await expect(key(page, 'hindi')).toHaveAttribute('aria-pressed', 'true');
 
   // tuning while OFF moves the needle silently (no player loads)
   await page.getByTestId('power').click();
@@ -273,7 +250,7 @@ test('changes station like a real radio: ◀ ▶, arrow keys, dial markers, keys
     () => ((window as unknown as { __ytLoads?: unknown[] }).__ytLoads ?? []).length,
   );
   await page.getByTestId('station-prev').click();
-  await expect(page.getByTestId('mode-songs')).toHaveAttribute('aria-pressed', 'true');
+  await expect(key(page, 'telugu')).toHaveAttribute('aria-pressed', 'true');
   await page.waitForTimeout(700);
   const after = await page.evaluate(
     () => ((window as unknown as { __ytLoads?: unknown[] }).__ytLoads ?? []).length,

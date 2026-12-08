@@ -27,6 +27,7 @@ export const paths = (root: string) => ({
   state: join(root, 'data/state.json'),
   schedule: join(root, 'data/schedule.json'),
   playlists: join(root, 'data/playlists.json'),
+  health: join(root, 'data/health.json'),
   overrides: join(root, 'config/classification-overrides.json'),
   publicDir: join(root, 'public/data'),
 });

@@ -1,4 +1,3 @@
-import { generateStations } from './stations';
 import type { ChannelConfig, PlaylistConfig, StationConfig, StationsConfig } from './types';
 
 /** Anything still containing {{...}} is an unfilled placeholder. */
@@ -19,16 +18,15 @@ export function activePlaylists(cfg: StationsConfig): PlaylistConfig[] {
 }
 
 /**
- * Stations to schedule. Without an explicit `stations` list the full grid
- * (songs/stories × languages × moods) is generated — empty ones show "Coming soon".
+ * Stations to schedule: every configured station with a real id and label. Empty ones are
+ * still scheduled (with no slots); the radio simply hides them until they have something.
  */
 export function activeStations(cfg: StationsConfig): StationConfig[] {
-  if (!cfg.stations) return generateStations(cfg.languages);
-  const ids = new Set(activeChannels(cfg).map((c) => c.id));
-  return cfg.stations
-    .map((s): StationConfig =>
-      s.channels === '*' ? s : { ...s, channels: s.channels.filter((c) => ids.has(c)) },
-    )
-    .filter((s) => (s.channels === '*' ? ids.size > 0 : s.channels.length > 0))
-    .filter((s) => !isPlaceholder(s.label.en) || !isPlaceholder(s.label.te));
+  const seen = new Set<string>();
+  return (cfg.stations ?? []).filter((s) => {
+    if (!s.id || seen.has(s.id) || isPlaceholder(s.id)) return false;
+    if (isPlaceholder(s.label.en) && isPlaceholder(s.label.te)) return false;
+    seen.add(s.id);
+    return true;
+  });
 }

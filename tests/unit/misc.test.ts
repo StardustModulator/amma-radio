@@ -8,6 +8,8 @@ import { parseRss } from '../../scripts/youtube';
 
 const rules: Rules = {
   shortsMaxSeconds: 180,
+  shortsSongMinSeconds: 90,
+  serialMinSeconds: 20,
   probeShortsUrl: true,
   minSeconds: 60,
   maxSeconds: 1200,
@@ -37,12 +39,27 @@ describe('parseIsoDuration', () => {
 });
 
 describe('classify', () => {
-  it('excludes Shorts unless allow-listed, respecting the probe', () => {
+  it('plays Shorts that are full songs and skips teasers', () => {
+    // a Short of 90s or more is one of her songs
+    expect(classify({ ...facts, id: 'x', durationSec: 150 }, rules, 'short')).toBeUndefined();
+    expect(classify({ ...facts, id: 'x', durationSec: 150 }, rules, 'unknown')).toBeUndefined();
+    // shorter Shorts are teasers / greetings
     expect(classify({ ...facts, id: 'x', durationSec: 45 }, rules, 'short')).toBe('short');
-    expect(classify({ ...facts, id: 'x', durationSec: 150 }, rules, 'unknown')).toBe('short');
-    expect(classify({ ...facts, id: 'x', durationSec: 150 }, rules, 'not_short')).toBeUndefined();
+    expect(classify({ ...facts, id: 'x', durationSec: 75 }, rules, 'short')).toBe('short');
+    // a regular 75s video is long enough (minSeconds 60); a 45s one is not
+    expect(classify({ ...facts, id: 'x', durationSec: 75 }, rules, 'not_short')).toBeUndefined();
     expect(classify({ ...facts, id: 'x', durationSec: 45 }, rules, 'not_short')).toBe('too_short');
+    // allow-list wins
     expect(classify({ ...facts, id: 'allow', durationSec: 45 }, rules, 'short')).toBeUndefined();
+  });
+  it('waits (pending) instead of dropping a short video when the Shorts check failed', () => {
+    expect(classify({ ...facts, id: 'x', durationSec: 75 }, rules, 'unknown')).toBe('pending');
+    expect(classify({ ...facts, id: 'x', durationSec: 200 }, rules, 'unknown')).toBeUndefined();
+  });
+  it('plays short episodes of a serial', () => {
+    const ep = { ...facts, id: 'x', durationSec: 40 };
+    expect(classify(ep, rules, 'short', { serial: true })).toBeUndefined();
+    expect(classify({ ...ep, durationSec: 10 }, rules, 'short', { serial: true })).toBe('short');
   });
   it('excludes deny-listed, private, live, unembeddable, too long', () => {
     expect(classify({ ...facts, id: 'deny' }, rules)).toBe('denied');
@@ -64,13 +81,15 @@ describe('config placeholders', () => {
         { id: '{{CHANNEL_ID_2}}', label: { en: '{{CH2_EN}}', te: '{{CH2_TE}}' } },
       ],
       stations: [
-        { id: 'all', freq: '88.5', label: { en: 'All', te: 'అన్ని' }, channels: '*' },
+        { id: 'all', freq: '88.5', label: { en: 'All', te: 'అన్ని' }, match: {} },
+        { id: 'all', freq: '90.5', label: { en: 'Dup', te: 'Dup' }, match: {} },
         {
           id: 'ch2',
           freq: '101.7',
           label: { en: '{{CH2_EN}}', te: '{{CH2_TE}}' },
-          channels: ['{{CHANNEL_ID_2}}'],
+          match: { channels: ['{{CHANNEL_ID_2}}'] },
         },
+        { id: '{{ID}}', freq: '104.1', label: { en: 'X', te: 'X' }, match: {} },
       ],
     } as unknown as StationsConfig;
     expect(activeChannels(cfg).map((c) => c.id)).toEqual(['UC6ygpyydpFHCJK_KiXRUVNQ']);
@@ -87,10 +106,16 @@ describe('seededShuffle', () => {
 });
 
 describe('parseRss', () => {
-  it('extracts ids, titles and dates', () => {
-    const xml = `<feed><entry><yt:videoId>abc</yt:videoId><title>శివ &amp; గీతం</title><published>2026-11-01T00:00:00+00:00</published></entry></feed>`;
+  it('extracts ids, titles, dates and descriptions', () => {
+    const xml = `<feed><entry><yt:videoId>abc</yt:videoId><title>శివ &amp; గీతం</title><published>2026-11-01T00:00:00+00:00</published><media:group><media:description>Sri Bala Tripura Sundari Devi Bhakthi Geetham</media:description></media:group></entry><entry><yt:videoId>def</yt:videoId><title>x</title><published>2026-11-02T00:00:00+00:00</published></entry></feed>`;
     expect(parseRss(xml)).toEqual([
-      { id: 'abc', title: 'శివ & గీతం', published: '2026-11-01T00:00:00+00:00' },
+      {
+        id: 'abc',
+        title: 'శివ & గీతం',
+        published: '2026-11-01T00:00:00+00:00',
+        desc: 'Sri Bala Tripura Sundari Devi Bhakthi Geetham',
+      },
+      { id: 'def', title: 'x', published: '2026-11-02T00:00:00+00:00', desc: '' },
     ]);
   });
 });
