@@ -1,5 +1,5 @@
 // App-shell service worker. Never caches /data/*.json (the live schedule) or anything from YouTube.
-const CACHE = 'amma-radio-shell-v1';
+const CACHE = 'amma-radio-shell-v2';
 const SHELL = [
   './',
   './index.html',
@@ -32,15 +32,18 @@ self.addEventListener('fetch', (e) => {
   const sameOrigin = url.origin === self.location.origin;
   const isFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (!sameOrigin && !isFont) return; // YouTube etc. untouched
-  if (req.mode === 'navigate') {
+  // The page and its manifest (name, icons) come from the network first, so a rename shows at once.
+  if (req.mode === 'navigate' || url.pathname.endsWith('.webmanifest')) {
     e.respondWith(
       fetch(req)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy));
+          caches
+            .open(CACHE)
+            .then((c) => c.put(req.mode === 'navigate' ? './index.html' : req, copy));
           return res;
         })
-        .catch(() => caches.match('./index.html')),
+        .catch(() => caches.match(req.mode === 'navigate' ? './index.html' : req)),
     );
     return;
   }

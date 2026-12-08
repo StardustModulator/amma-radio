@@ -111,12 +111,8 @@ export function buildSchedule(
   const byId = new Map(eligible.map((v) => [v.id, v]));
   const historyFrom = now - HOUR;
 
-  if (eligible.length === 0) {
-    return {
-      slots: prevSlots.filter((s) => slotEnd(s) > historyFrom).map((s) => ({ ...s })),
-      state,
-    };
-  }
+  // Nothing to play (any more): no slots, so the station shows "coming soon".
+  if (eligible.length === 0) return { slots: [], state };
 
   const lockUntil = now + rules.lockMinutes * 60_000;
 
@@ -133,14 +129,35 @@ export function buildSchedule(
     }
   }
   const locked = keep.filter((s) => s.start < lockUntil);
-  const planned = redefined ? [] : keep.filter((s) => s.start >= lockUntil);
-  const keptIds = new Set([...locked, ...planned].map((s) => s.id));
+  const ordered = station.order === 'oldest-first';
+  const serialOrder = ordered ? uploadOrder(eligible) : [];
 
   // Clean state of ids that are no longer eligible.
   state.remaining = state.remaining.filter((id) => byId.has(id));
 
+  // Something new to play (an upload, or a song that is playable again) that the plan doesn't
+  // know about yet: re-plan after the lock, so it joins this pass instead of waiting until the
+  // planned two days have run out. A redefined station is re-planned the same way.
+  const known = new Set([...keep.map((s) => s.id), ...state.remaining, ...state.aired]);
+  const grown = eligible.some((v) => !known.has(v.id));
+  const replan = redefined || grown;
+  const planned = replan ? [] : keep.filter((s) => s.start >= lockUntil);
+  const keptIds = new Set([...locked, ...planned].map((s) => s.id));
+  if (replan) {
+    if (ordered) {
+      // Carry on through the stories in upload order from the one on air.
+      const last = locked[locked.length - 1];
+      const at = last ? serialOrder.indexOf(last.id) : -1;
+      state.aired = serialOrder.slice(0, at + 1);
+      state.remaining = serialOrder.slice(at + 1);
+    } else {
+      // A fresh shuffled pass (songs heard just now go to its end; see below).
+      state.remaining = [];
+      state.aired = redefined ? [] : state.aired;
+    }
+  }
+
   // 2) priority queue: fresh uploads, newest first, inserted right after the locked window.
-  const ordered = station.order === 'oldest-first';
   const windowMs = rules.newUploadWindowDays * DAY;
   const newIds = eligible
     .filter(
@@ -173,8 +190,6 @@ export function buildSchedule(
 
   const horizon = now + rules.horizonHours * HOUR;
   const eligibleIds = eligible.map((v) => v.id);
-  const serialOrder = ordered ? uploadOrder(eligible) : [];
-  let lastId = out[out.length - 1]?.id;
   let guard = 0;
 
   // 3) cycle queue: seeded shuffle per cycle, extended up to the horizon.
@@ -185,10 +200,7 @@ export function buildSchedule(
       const order = ordered
         ? [...serialOrder]
         : cycleOrder(station.id, state.cycleIndex, eligibleIds);
-      if (!ordered && order.length > 1 && order[0] === lastId) {
-        [order[0], order[1]] = [order[1] as VideoId, order[0] as VideoId];
-      }
-      state.remaining = order;
+      state.remaining = ordered ? order : recentLast(order, out);
       state.aired = [];
     }
     const id = state.remaining.shift();
@@ -197,7 +209,24 @@ export function buildSchedule(
     out.push({ id, start: cursor, dur: item.durationSec });
     state.aired.push(id);
     cursor += item.durationSec * 1000;
-    lastId = id;
   }
   return { slots: out, state };
+}
+
+/**
+ * A new shuffled pass shouldn't repeat what was just heard: the songs of the last few slots
+ * (up to half the pass) move to its end, keeping their shuffled order. Deterministic.
+ */
+function recentLast(order: VideoId[], before: readonly Slot[]): VideoId[] {
+  const cap = Math.floor(order.length / 2);
+  const recent: VideoId[] = [];
+  for (let i = before.length - 1; i >= 0 && recent.length < cap; i--) {
+    const id = (before[i] as Slot).id;
+    if (!recent.includes(id) && order.includes(id)) recent.unshift(id);
+  }
+  if (!recent.length) return order;
+  return [
+    ...order.filter((id) => !recent.includes(id)),
+    ...order.filter((id) => recent.includes(id)),
+  ];
 }

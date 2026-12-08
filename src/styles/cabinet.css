@@ -18,8 +18,9 @@ button {
   color: inherit;
 }
 :focus-visible {
-  outline: none;
-  box-shadow: var(--focus);
+  /* an outline: keys and tabs draw their own box-shadow, which would hide a shadow ring */
+  outline: 3px solid var(--brass-light);
+  outline-offset: 2px;
 }
 a {
   color: var(--brass-light);

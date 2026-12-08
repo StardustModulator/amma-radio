@@ -222,11 +222,11 @@ describe('refresh (integration, mocked network)', () => {
     await refresh({ root, now: NOW + HOUR, fetch: fn, exec: withOldShort, log: () => {} });
     // not in the (readable) RSS feed of the latest uploads → older than all of them
     expect(catalogById(root).vidOLDSHORT?.publishedAt).toBe(new Date(0).toISOString());
+    // …so it doesn't jump the queue as a new upload; it simply joins the next shuffled pass
     const sched = read<ScheduleFile>(root, 'data/schedule.json');
     const lockEnd = NOW + HOUR + 10 * 60_000;
-    expect(sched.stations.telugu!.slots.find((s) => s.start >= lockEnd)?.id).not.toBe(
-      'vidOLDSHORT',
-    );
+    const telugu = sched.stations.telugu!.slots.filter((s) => s.start >= lockEnd);
+    expect(telugu.some((s) => s.id === 'vidOLDSHORT')).toBe(true);
   });
 
   it('never drops a short song because the Shorts check failed: it stays pending', async () => {

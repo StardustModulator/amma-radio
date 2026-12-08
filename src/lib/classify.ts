@@ -19,10 +19,10 @@ const DEVANAGARI = /[ऀ-ॿ]/;
 
 // Explicit language words ("... Hindi Song", "telugu song", "traducida al español").
 const LANG_WORDS: [LangCode, RegExp][] = [
-  ['hi', /\bhindi\b|हिन्दी|हिंदी/],
+  ['hi', /\bhindi\b|हिन्दी|हिंदी|\bkahaa?n(i|iya|iyan|iyaan)\b/],
   ['te', /\btelugu\b|తెలుగు/],
-  ['es', /\bspanish\b|español|\bespanol\b|\bcanci[oó]n\b/],
-  ['fr', /\bfrench\b|\bfran[cç]ais(e)?\b|\bchanson\b/],
+  ['es', /\bspanish\b|español|\bespanol\b|\bcanci[oó]n\b|\bcuentos?\b/],
+  ['fr', /\bfrench\b|\bfran[cç]ais(e)?\b|\bchanson\b|\bhistoire\b|\bcontes?\b/],
   ['en', /\benglish\b/],
 ];
 
@@ -156,7 +156,7 @@ const STORY_KIND = new RegExp(
 const SONG_WORDS = new RegExp(
   '\\bsongs?\\b|\\blyrics?\\b|\\bmelod(y|ies)\\b|\\bmusic(al)?\\b|\\bbhajans?\\b|\\brap\\b|' +
     '\\bpaata(lu)?\\b|\\bpatalu\\b|\\bgeetham\\b|\\bcanci[oó]n(es)?\\b|\\bchansons?\\b|' +
-    'పాట|గీతం|భజన|गीत|गाना|भजन',
+    'పాట|గీతం|భజన|సాంగ్|गीत|गाना|भजन|सॉन्ग',
 );
 export const saysSong = (text: string): boolean => SONG_WORDS.test(text.toLowerCase());
 
@@ -207,7 +207,7 @@ export function classifyVideo(v: ClassifyInput, ctx: ClassifyContext): Classific
   } else if (serial) {
     kind = 'katha';
     why.push('kind: serial episode');
-  } else if (looksLikeStory(v.title)) {
+  } else if (looksLikeStory(v.title) && !saysSong(firstLine(v.desc))) {
     kind = 'katha';
     why.push('kind: title says story');
   } else if (!saysSong(v.title) && looksLikeStory(firstLine(v.desc))) {
@@ -222,7 +222,10 @@ export function classifyVideo(v: ClassifyInput, ctx: ClassifyContext): Classific
   const usable = (c: LangClue) =>
     (!channel?.languages || channel.languages.includes(c.lang)) && !(kind === 'katha' && c.weak);
   const titleClue = languageClues(v.title).find(usable);
-  const descClue = languageClues(v.desc ?? '').find(usable);
+  // (Her story descriptions all end "… Telugu."; a language written for a story must win.)
+  const descClue = languageClues(v.desc ?? '').find(
+    (c) => usable(c) && !(kind === 'katha' && c.lang === 'te'),
+  );
   let lang: LangCode;
   if (ov?.language) {
     lang = ov.language;

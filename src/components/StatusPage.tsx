@@ -82,7 +82,9 @@ export function StatusPage({ lang }: { lang: Lang }) {
             {(info?.stations ?? []).map((s) => (
               <li key={s.id}>
                 {s.icon} {s.label[lang]} ({s.freq} MHz): {health.stations[s.id] ?? 0}
-                {health.stations[s.id] ? '' : ' — hidden until it has something to play'}
+                {health.stations[s.id]
+                  ? ''
+                  : ' — coming soon (starts by itself after the first upload)'}
               </li>
             ))}
           </ul>

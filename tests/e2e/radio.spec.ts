@@ -43,7 +43,14 @@ test.beforeEach(async ({ page }) => {
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ body: '' }));
 });
 
-type MinItem = { id: string; channelId: string; kind?: string; lang?: string; category?: string };
+type MinItem = {
+  id: string;
+  channelId: string;
+  kind?: string;
+  lang?: string;
+  category?: string;
+  durationSec?: number;
+};
 
 async function catalog(page: import('@playwright/test').Page): Promise<MinItem[]> {
   return page.evaluate(async () => (await fetch('data/catalog.min.json')).json());
@@ -198,16 +205,22 @@ test('every language plays everything in that language, and nothing else', async
     async () =>
       (await (await fetch('data/schedule.json')).json()) as {
         stations: Record<string, { slots: { id: string }[] }>;
+        fallbackOrder: Record<string, string[]>;
       },
   );
   for (const id of [...SONGS, ...STORIES]) {
-    const want = new Set(cat.filter(BELONGS[id]!).map((c) => c.id));
+    const items = cat.filter(BELONGS[id]!);
+    const want = new Set(items.map((c) => c.id));
     const aired = new Set((schedule.stations[id]?.slots ?? []).map((s) => s.id));
-    // all of them come round (the schedule runs two days ahead, so every one fits)…
-    expect(
-      [...want].filter((v) => !aired.has(v)),
-      `${id}: never aired`,
-    ).toEqual([]);
+    // all of them are in the station's programme…
+    expect(new Set(schedule.fallbackOrder[id] ?? []), `${id}: missing`).toEqual(want);
+    // …and come round within the two days planned ahead (whenever a round fits in a day)
+    const round = items.reduce((t, c) => t + (c.durationSec ?? 0), 0);
+    if (round < 24 * 3600)
+      expect(
+        [...want].filter((v) => !aired.has(v)),
+        `${id}: never aired`,
+      ).toEqual([]);
     // …and only them
     expect(
       [...aired].filter((v) => !want.has(v)),
@@ -261,6 +274,31 @@ test('a language with nothing yet says "coming soon" and plays nothing', async (
     () => ((window as unknown as { __ytLoads?: unknown[] }).__ytLoads ?? []).length,
   );
   expect(after).toBe(before);
+});
+
+test('a remembered "coming soon" station does not hide the turn-on button next time', async ({
+  page,
+}) => {
+  await page.goto('./');
+  const cat = await catalog(page);
+  const empty = [...SONGS, ...STORIES].find((id) => !cat.some(BELONGS[id]!));
+  test.skip(!empty, 'every language has something on air');
+  // as an older version would have remembered it
+  await page.evaluate((id) => localStorage.setItem('amma-radio:station', id), empty!);
+  await page.reload();
+  await expect(page.getByTestId('freq-value')).toHaveText('88.6');
+  await expect(page.getByTestId('coming-soon')).toHaveCount(0);
+  await expect(page.locator('.turnon')).toBeVisible();
+  await expect(page.locator(`.dial__stations [data-station="${empty}"]`)).toHaveAttribute(
+    'aria-label',
+    /త్వరలో|Coming soon/,
+  );
+  // tapping it shows "coming soon", but it is not remembered for next time
+  await tab(page, SONGS.includes(empty!) ? 'songs' : 'stories').click();
+  await key(page, empty!).click();
+  await expect(page.getByTestId('coming-soon')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('freq-value')).toHaveText('88.6');
 });
 
 test('a shared link opens on its station', async ({ page }) => {

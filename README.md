@@ -53,7 +53,7 @@ and `katha` opens Telugu Stories). The radio also remembers the last station on 
 
 Everything on the stories channel is a story. A story is **Telugu unless its title or description says
 otherwise**, because her Telugu skits often have English titles. For another language, write the language in
-the title or the description:
+the title, or at the start of the description (only its first few lines are read):
 
 | Language | Write (any one)                             |
 | -------- | ------------------------------------------- |
@@ -206,7 +206,8 @@ time ─────────────────────────
 - **Phones:** YouTube usually stops when the screen locks or the browser goes to the background. Lock-screen
   controls may not appear on every device. That's a platform limit, not a bug.
 - YouTube may show ads on monetized videos; the radio waits them out (the song starts after the ad).
-- GitHub's hourly schedule is best-effort: a new upload usually appears within 1–3 hours.
+- GitHub's hourly schedule is best-effort: a new upload usually reaches the radio within 1–3 hours (a new
+  song plays next; a new story joins the end of the current round of stories).
 - In `?mode=live`, listeners are in sync to about ±1–2 s (HTTP `Date` header has 1-second resolution).
 
 ## Troubleshooting

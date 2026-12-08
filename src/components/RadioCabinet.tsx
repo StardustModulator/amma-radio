@@ -108,6 +108,18 @@ export function RadioCabinet() {
     sub: r.station?.label[other],
   };
 
+  // The TV / ✕ button is drawn in a different place in each mode: keep keyboard focus on it.
+  const tvFocus = useRef(false);
+  useEffect(() => {
+    if (!tvFocus.current) return;
+    tvFocus.current = false;
+    document.querySelector<HTMLButtonElement>('.screen__tv')?.focus();
+  }, [tv]);
+  const toggleTv = () => {
+    tvFocus.current = document.activeElement?.classList.contains('screen__tv') ?? false;
+    setTv((x) => !x);
+  };
+
   // TV mode is a full-screen picture; Escape closes it.
   useEffect(() => {
     if (!tv) return;
@@ -213,6 +225,7 @@ export function RadioCabinet() {
             nextLabel={L('nextStation')}
             isEmpty={r.isEmpty}
             bandLabels={{ songs: L('songs'), stories: L('stories') }}
+            soonLabel={L('soon')}
           />
 
           <section
@@ -234,7 +247,7 @@ export function RadioCabinet() {
                   aria-pressed={tv}
                   aria-label={tv ? L('tvOff') : L('tvOn')}
                   title={tv ? L('tvOff') : L('tvOn')}
-                  onClick={() => setTv((x) => !x)}
+                  onClick={toggleTv}
                 >
                   {tv ? '✕' : `📺 ${L('tv')}`}
                 </button>
@@ -263,7 +276,7 @@ export function RadioCabinet() {
                     aria-pressed={tv}
                     aria-label={tv ? L('tvOff') : L('tvOn')}
                     title={tv ? L('tvOff') : L('tvOn')}
-                    onClick={() => setTv((x) => !x)}
+                    onClick={toggleTv}
                   >
                     {tv ? '✕' : `📺 ${L('tv')}`}
                   </button>

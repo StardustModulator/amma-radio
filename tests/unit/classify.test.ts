@@ -126,6 +126,39 @@ describe('stories uploaded to a song channel', () => {
   });
 });
 
+describe("a story's language, written in its description", () => {
+  // her real description template (it always says "Telugu")
+  const TEMPLATE =
+    'This is a family story. This story is written by Devarakonda uma M.A.,L.L.B. \n' +
+    '"This is an original story written by me [uma devarakonda]." Welcome to Italian Of The East!\n' +
+    'Italian Of The East - Telugu.\n';
+  it('wins over the "Telugu" in her template', () => {
+    for (const [note, lang] of [
+      ['This is an English story.', 'en'],
+      ['Un cuento en español.', 'es'],
+      ['Une histoire en français.', 'fr'],
+      ['Hindi story', 'hi'],
+    ] as const) {
+      expect(cls('The clever fox', STORIES, `${note}\n${TEMPLATE}`).lang, note).toBe(lang);
+      expect(cls('The clever fox', STORIES, `${TEMPLATE}${note}`).lang, note).toBe(lang);
+    }
+  });
+  it('without a note, her stories stay Telugu (even with English titles)', () => {
+    expect(cls('clever boy', STORIES, TEMPLATE)).toMatchObject({ kind: 'katha', lang: 'te' });
+    expect(cls('అగాధం లోకి', STORIES, TEMPLATE)).toMatchObject({ kind: 'katha', lang: 'te' });
+  });
+  it('Latin-script story words name their language', () => {
+    expect(cls('Chalak lomdi ki kahani').lang).toBe('hi');
+    expect(cls('Un cuento de la luna').lang).toBe('es');
+  });
+  it('a song channel upload with song words in its description stays a song', () => {
+    expect(cls('Love Story', ENGLISH, 'Lyrics by Uma, music by Suno')).toMatchObject({
+      kind: 'song',
+    });
+    expect(cls('అత్తాకోడళ్ల కామెడీ సాంగ్')).toMatchObject({ kind: 'song' });
+  });
+});
+
 describe('language', () => {
   it('uses script, explicit words, then all-English titles', () => {
     expect(detectLanguage('శివ గీతం')?.lang).toBe('te');

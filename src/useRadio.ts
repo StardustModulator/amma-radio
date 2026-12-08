@@ -53,7 +53,16 @@ interface Current {
   slotStart: number;
   endsAt: number;
   loadedAt: number;
+  /** Already reloaded once after a stall (from-start mode). */
+  retried?: boolean;
 }
+
+/** A player that makes no progress this long (not paused, not in an ad) is stuck. */
+const STALL_MS = 45_000;
+/** Listener time may fall this far behind the station's clock before rejoining it. */
+const MAX_LAG_MS = 45 * 60_000;
+/** How long a video that errored is skipped: "can't play here" errors vs. one-off hiccups. */
+const BAD_FOR_MS = (code: number) => (code === 2 || code === 5 ? 5 * 60_000 : 60 * 60_000);
 
 /**
  * `?mode=live` keeps the strict "real radio" behaviour: every listener hears the same second, so
@@ -141,7 +150,14 @@ export function useRadio(
   const clock = useMemo(() => new ServerClock(dataUrl('time.json')), []);
   const playerRef = useRef<YT.Player | undefined>(undefined);
   const readyRef = useRef(false);
-  const badIds = useRef(new Set<string>());
+  /** Videos that errored → until when to skip them (they get another chance later). */
+  const badIds = useRef(new Map<string, number>());
+  const isBad = useCallback((id: string) => (badIds.current.get(id) ?? 0) > Date.now(), []);
+  const badSet = useCallback(() => new Set([...badIds.current.keys()].filter(isBad)), [isBad]);
+  const stallRef = useRef({ since: 0, ct: -1 });
+  const waitUntilRef = useRef(0);
+  /** Has the listener picked a station in this visit? (A remembered empty one is not reopened.) */
+  const [tunedHere, setTunedHere] = useState(false);
   const current = useRef<Current | undefined>(undefined);
   const poweredRef = useRef(false);
   const volumeRef = useRef(volume);
@@ -159,14 +175,17 @@ export function useRadio(
    */
   const dial = useMemo(() => dialOrder(data?.info.stations ?? []), [data]);
   const isEmpty = useCallback((id: string) => stationIsEmpty(data?.schedule, id), [data]);
-  const station = useMemo(
-    () =>
-      findStation(dial, wanted) ??
+  const station = useMemo(() => {
+    // A station remembered (or linked) from before that has nothing yet would greet her with
+    // "coming soon" and no way to turn on: open the default station instead.
+    const w = findStation(dial, wanted);
+    return (
+      (w && (tunedHere || !isEmpty(w.id)) ? w : undefined) ??
       findStation(dial, data?.info.defaultStation) ??
       dial.find((s) => !isEmpty(s.id)) ??
-      dial[0],
-    [dial, wanted, data, isEmpty],
-  );
+      dial[0]
+    );
+  }, [dial, wanted, data, isEmpty, tunedHere]);
   const empty = stationIsEmpty(data?.schedule, station?.id);
 
   // ---- load data + clock
@@ -226,7 +245,7 @@ export function useRadio(
       onStateChange: () => setTick((t) => t + 1),
       onError: (code) => {
         if (!SKIP_ERROR_CODES.has(code) || !current.current) return;
-        badIds.current.add(current.current.id);
+        badIds.current.set(current.current.id, Date.now() + BAD_FOR_MS(code));
         current.current = { ...current.current, key: '' }; // reload → shared filler
         setStatus('tuning');
       },
@@ -287,15 +306,31 @@ export function useRadio(
 
     /** Load the song scheduled at listener time `from` (skipping unplayable ones), from 0:00. */
     const begin = (p: YT.Player, from: number, prev?: Current) => {
+      const real = clock.now();
       let np = nowPlaying(data.schedule, station.id, from, durationOf);
+      // Fallen far behind (long pauses, ads, a locked phone) or out of the schedule's history:
+      // rejoin the station where it is now (still from the song's first second).
+      if (np && (np.fallback || real - from > MAX_LAG_MS)) {
+        const onAir = nowPlaying(data.schedule, station.id, real, durationOf);
+        if (onAir && !onAir.fallback) np = onAir;
+      }
       for (let i = 0; np && i < 50; i++) {
         // (If the hourly refresh moved the schedule, don't replay the song that just ended.)
         const again = prev !== undefined && np.id === prev.id && np.slotStart < prev.endsAt;
-        if (!badIds.current.has(np.id) && !again) break;
+        if (!isBad(np.id) && !again) break;
         np = nowPlaying(data.schedule, station.id, np.endsAt, durationOf);
       }
-      if (!np || badIds.current.has(np.id)) return silence(p);
-      const real = clock.now();
+      if (!np) return silence(p);
+      if (isBad(np.id)) {
+        // Every song here failed just now (no network? YouTube hiccup?): wait, then try them all
+        // again rather than giving up on the station.
+        badIds.current.clear();
+        waitUntilRef.current = real + 20_000;
+        current.current = undefined;
+        setStatus('tuning');
+        return;
+      }
+      stallRef.current = { since: 0, ct: -1 };
       lagRef.current = real - np.slotStart;
       p.loadVideoById({ videoId: np.id, startSeconds: 0 });
       if (prev) playStatic(volumeRef.current, poweredRef.current);
@@ -316,6 +351,7 @@ export function useRadio(
       const real = clock.now();
       const dt = lastRealRef.current ? Math.max(0, real - lastRealRef.current) : 0;
       lastRealRef.current = real;
+      if (real < waitUntilRef.current) return; // retrying a station whose songs all failed
       const cur = current.current;
       if (!cur || cur.stationId !== station.id) return begin(p, real); // power on / new station
       if (!cur.key) return begin(p, cur.endsAt, cur); // this song can't play here → the next one
@@ -328,15 +364,30 @@ export function useRadio(
         state === 1 &&
         playerDur > 0 &&
         Math.abs(playerDur - (cur.endsAt - cur.slotStart) / 1000) > 3;
-      if (state === 1 && ours && !isAd)
-        lagRef.current = real - (cur.slotStart + p.getCurrentTime() * 1000);
+      const ct = p.getCurrentTime();
+      if (state === 1 && ours && !isAd) lagRef.current = real - (cur.slotStart + ct * 1000);
       else lagRef.current += dt; // loading, an ad, buffering, paused: the song waits for us
-      if (isAd !== adRef.current) {
+      if (state === 1 && ours) {
         adRef.current = isAd;
-        setStatus(isAd ? 'ad' : 'playing');
+        setStatus(isAd ? 'ad' : 'playing'); // (no-op when unchanged)
       }
-      // Safety net if the player never reports the end.
-      if (real - lagRef.current > cur.endsAt + 5000) begin(p, cur.endsAt, cur);
+
+      // Watchdog (real time): a player that makes no progress — stuck buffering after the
+      // network dropped, an unknown error, a missing "ended" — gets the song reloaded where it
+      // was once, then the next song. A pause (the phone's lock screen) is not a stall.
+      const st = stallRef.current;
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      const moving = offline || state === 2 || (state === 1 && (isAd || ct !== st.ct));
+      st.ct = ct;
+      if (moving) st.since = 0;
+      else if (!st.since) st.since = real;
+      else if (real - st.since > STALL_MS) {
+        st.since = 0;
+        if (!cur.retried && ours && ct > 0) {
+          p.loadVideoById({ videoId: cur.id, startSeconds: Math.max(0, ct - 2) });
+          current.current = { ...cur, retried: true, loadedAt: real };
+        } else begin(p, cur.endsAt, cur);
+      }
     };
 
     // ---- ?mode=live: everyone hears the same second (joins songs in progress) ---------------
@@ -351,8 +402,8 @@ export function useRadio(
         let id = np.id;
         let start = np.offsetSec;
         let filler: { id: string; dur: number } | undefined;
-        if (badIds.current.has(np.id)) {
-          const f = pickFiller(fallback, np.slotStart, t, durationOf, badIds.current);
+        if (isBad(np.id)) {
+          const f = pickFiller(fallback, np.slotStart, t, durationOf, badSet());
           if (f) {
             id = f.id;
             start = f.startSeconds;
@@ -404,7 +455,7 @@ export function useRadio(
     loop();
     const iv = window.setInterval(loop, 500);
     return () => window.clearInterval(iv);
-  }, [powered, data, station, clock, durationOf, tick, live]);
+  }, [powered, data, station, clock, durationOf, tick, live, isBad, badSet]);
 
   // ---- controls
   const powerOn = useCallback(async () => {
@@ -416,6 +467,8 @@ export function useRadio(
     fadeRef.current = 0;
     current.current = undefined;
     lastRealRef.current = 0;
+    waitUntilRef.current = 0;
+    badIds.current.clear(); // a fresh start: give every song another chance
     setPowered(true);
     const t0 = performance.now();
     const fade = () => {
@@ -445,17 +498,22 @@ export function useRadio(
   const [tuneFx, setTuneFx] = useState(0);
 
   /** Tune straight to a station (station keys, dial markers, TUNING knob). */
-  const tuneTo = useCallback((id: string) => {
-    setWanted(id);
-    try {
-      localStorage.setItem(LS_STATION, id);
-    } catch {
-      /* private mode */
-    }
-    setTuneFx((x) => x + 1);
-    playStatic(volumeRef.current, poweredRef.current);
-    if (poweredRef.current) setStatus('tuning');
-  }, []);
+  const tuneTo = useCallback(
+    (id: string) => {
+      setTunedHere(true);
+      setWanted(id);
+      try {
+        // (a "coming soon" station is not remembered: next time she'd find no turn-on button)
+        if (!isEmpty(id)) localStorage.setItem(LS_STATION, id);
+      } catch {
+        /* private mode */
+      }
+      setTuneFx((x) => x + 1);
+      playStatic(volumeRef.current, poweredRef.current);
+      if (poweredRef.current) setStatus('tuning');
+    },
+    [isEmpty],
+  );
 
   /** ◀ ▶ buttons, arrow keys, media keys: next/previous station on the dial. */
   const stepStation = useCallback(

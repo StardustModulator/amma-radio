@@ -29,11 +29,15 @@ valve-radio look; Telugu first.
    - writes `data/health.json` + `radio-alert.md` (→ the "Radio needs attention" issue);
    - commits `data/*`, builds the site and uploads the Pages artifact. Job `deploy` (environment
      `github-pages`) publishes it, retrying once.
-2. **Static client** (Vite + React + TS) loads `data/schedule.json`, calibrates its clock against the
-   HTTP `Date` header, binary-searches the current slot and seeks the official YouTube IFrame player into
-   it. Drift > 2 s → re-seek. Player errors → deterministic filler shared by all listeners. If the job
-   ever stops, a modulo "fallback mode" over a stable order keeps playing forever. `#status` renders
-   `data/health.json`.
+2. **Static client** (Vite + React + TS) loads `data/schedule.json` and calibrates its clock against the
+   HTTP `Date` header. By default each listener has a "listener time" (clock − lag): tuning in starts the
+   song on air from 0:00, the next one starts when it ends, and ads/buffering/pauses delay the programme
+   instead of cutting songs (after 45 min behind, or past the schedule's history, it rejoins the station).
+   Videos that error are skipped for a while (5 min / 1 h) and retried; a real-time watchdog reloads a
+   stuck song once, then moves on. `?mode=live` keeps strict same-second sync instead: seek into the
+   current slot, re-seek on > 2 s drift, a deterministic filler shared by all listeners for videos that
+   error. If the job ever stops, a modulo "fallback mode" over a stable order keeps playing forever.
+   `#status` renders `data/health.json`.
 
 ## Where the code lives
 

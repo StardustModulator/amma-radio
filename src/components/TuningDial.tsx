@@ -27,6 +27,8 @@ interface Props {
   isEmpty?: (id: string) => boolean;
   /** Printed over each half of the scale ("పాటలు" | "కథలు"). */
   bandLabels?: Record<Band, string>;
+  /** Said for a station with nothing yet ("త్వరలో" | "Coming soon"). */
+  soonLabel?: string;
   children?: ReactNode;
 }
 
@@ -147,22 +149,25 @@ export function TuningDial(p: Props) {
           </div>
         ) : null}
         <div className="dial__stations">
-          {p.stations.map((s) => (
-            <button
-              type="button"
-              key={s.id}
-              tabIndex={-1}
-              className={`dial__station ${s.id === p.currentId ? 'dial__station--active' : ''} ${p.isEmpty?.(s.id) ? 'dial__station--empty' : ''}`}
-              style={{ left: `${freqToPct(Number(s.freq))}%` }}
-              onClick={() => p.onTune(s.id)}
-              aria-label={`${s.freq} MHz ${s.label[p.lang]}`}
-              title={`${s.freq} MHz · ${s.label[p.lang]}`}
-              data-station={s.id}
-            >
-              <b>{s.freq}</b>
-              <span lang={p.lang}>{s.icon ?? s.short[p.lang]}</span>
-            </button>
-          ))}
+          {p.stations.map((s) => {
+            const soon = p.isEmpty?.(s.id) && p.soonLabel ? ` · ${p.soonLabel}` : '';
+            return (
+              <button
+                type="button"
+                key={s.id}
+                tabIndex={-1}
+                className={`dial__station ${s.id === p.currentId ? 'dial__station--active' : ''} ${p.isEmpty?.(s.id) ? 'dial__station--empty' : ''}`}
+                style={{ left: `${freqToPct(Number(s.freq))}%` }}
+                onClick={() => p.onTune(s.id)}
+                aria-label={`${s.freq} MHz ${s.label[p.lang]}${soon}`}
+                title={`${s.freq} MHz · ${s.label[p.lang]}${soon}`}
+                data-station={s.id}
+              >
+                <b>{s.freq}</b>
+                <span lang={p.lang}>{s.icon ?? s.short[p.lang]}</span>
+              </button>
+            );
+          })}
         </div>
         <div
           className="dial__needle-track"
