@@ -3,72 +3,71 @@
   "epoch": 1767225600000,
   "stations": {
     "songs-te": {
-      "cycleIndex": 116,
+      "cycleIndex": 120,
       "remaining": [
-        "E1gB3u0YKyE",
-        "MBSRmUoXzw8",
-        "cs8WXW6t7SA",
-        "3iLjR62K4Z0",
-        "a6ZvJx2yTbc",
-        "7HdPLEWPqME",
-        "Ycjc8tLUa74",
-        "7PgHI0Tzapc",
-        "SMiCyFyJ0sw",
-        "MFfhIWAdU78",
-        "vCDiwk2TNKA",
-        "ZF0-TF7iN-0",
-        "ac6Vkk4D5Bw",
-        "Ph8f5MwcEX0",
-        "Zz8dq1fV3Co",
-        "ufIdqIK1Tx4",
-        "_IJeznovQAc",
+        "zzHzZfTPq5Y",
+        "QXwso3nUAj4",
+        "0kzf3Cm7lDU",
         "azp7g7ouwiY",
-        "bOejmlXxKnk",
-        "QXwso3nUAj4"
-      ],
-      "aired": [
-        "ggJIlUnC4dc",
-        "g5U_g4W0gfU",
-        "7hd86YqRk8I",
-        "kF4pd2pb_so",
         "pMf_KJAT0mc",
-        "gDRmOIyG6pk",
-        "UZL2Dl7DrB4",
-        "NLtGwJcRX2E",
+        "u-cN0ICxRO4",
+        "7PgHI0Tzapc",
+        "aTJAuYKoasA",
+        "E1gB3u0YKyE",
+        "ZF0-TF7iN-0",
+        "MFfhIWAdU78",
+        "g5U_g4W0gfU",
         "0lo9XJL_l7k",
+        "kF4pd2pb_so",
+        "Hi7rfkw8UPc",
         "t8MzXo9ZX4M",
         "dMaBhNTFnBM",
-        "tGP_XQ1Fl0I",
-        "zzHzZfTPq5Y",
-        "0kzf3Cm7lDU",
-        "nBoOHVcL9ik",
-        "ehy6Ge-5XbA",
-        "aTJAuYKoasA",
-        "u-cN0ICxRO4",
+        "SMiCyFyJ0sw",
+        "Ycjc8tLUa74",
+        "Ph8f5MwcEX0",
+        "3iLjR62K4Z0",
+        "vCDiwk2TNKA",
         "zimtKNF50e0",
-        "Hi7rfkw8UPc",
-        "oDHDqY-nFBE",
-        "wyqWDa21acg"
+        "cs8WXW6t7SA",
+        "7HdPLEWPqME",
+        "ehy6Ge-5XbA",
+        "gDRmOIyG6pk",
+        "NLtGwJcRX2E",
+        "oDHDqY-nFBE"
+      ],
+      "aired": [
+        "UZL2Dl7DrB4",
+        "bOejmlXxKnk",
+        "a6ZvJx2yTbc",
+        "wyqWDa21acg",
+        "ufIdqIK1Tx4",
+        "_IJeznovQAc",
+        "tGP_XQ1Fl0I",
+        "ggJIlUnC4dc",
+        "ac6Vkk4D5Bw",
+        "Zz8dq1fV3Co",
+        "MBSRmUoXzw8",
+        "nBoOHVcL9ik",
+        "7hd86YqRk8I"
       ]
     },
     "songs-hi": {
-      "cycleIndex": 1776,
+      "cycleIndex": 1838,
       "remaining": [
+        "5TaJQpBEdiQ",
+        "ck325dM7XUw",
         "N4ACSVsMS6w"
       ],
       "aired": [
-        "5TaJQpBEdiQ",
-        "KHYcQiL9OYY",
-        "ck325dM7XUw"
+        "KHYcQiL9OYY"
       ]
     },
     "songs-en": {
-      "cycleIndex": 3245,
-      "remaining": [
-        "yFLyRXI2z2k"
-      ],
+      "cycleIndex": 3357,
+      "remaining": [],
       "aired": [
-        "cOuMn21bQMs"
+        "cOuMn21bQMs",
+        "yFLyRXI2z2k"
       ]
     },
     "songs-es": {
@@ -82,15 +81,15 @@
       "aired": []
     },
     "stories-te": {
-      "cycleIndex": 415,
+      "cycleIndex": 429,
       "remaining": [
-        "gci0lCNK-Fg",
         "KXoX325bbu4",
-        "06AU69Kan8Y",
-        "mq18sEi9Ygc"
+        "gci0lCNK-Fg"
       ],
       "aired": [
-        "jzjAz_P2pHU"
+        "jzjAz_P2pHU",
+        "06AU69Kan8Y",
+        "mq18sEi9Ygc"
       ]
     },
     "stories-te-emotional": {
@@ -129,12 +128,11 @@
       "aired": []
     },
     "stories-en": {
-      "cycleIndex": 7150,
-      "remaining": [
-        "d1MjIkkfY6I"
-      ],
+      "cycleIndex": 7301,
+      "remaining": [],
       "aired": [
-        "4xLPeN4iF68"
+        "4xLPeN4iF68",
+        "d1MjIkkfY6I"
       ]
     },
     "stories-en-emotional": {
@@ -153,12 +151,13 @@
       "aired": []
     },
     "stories-es": {
-      "cycleIndex": 6306,
-      "remaining": [],
+      "cycleIndex": 6381,
+      "remaining": [
+        "upRoDSqfnOs",
+        "A1wsiJhTQJI"
+      ],
       "aired": [
-        "A1wsiJhTQJI",
-        "VL6_TMqCN7g",
-        "upRoDSqfnOs"
+        "VL6_TMqCN7g"
       ]
     },
     "stories-es-emotional": {
@@ -177,14 +176,15 @@
       "aired": []
     },
     "stories-fr": {
-      "cycleIndex": 5652,
-      "remaining": [],
-      "aired": [
-        "d1MjIkkfY6I",
+      "cycleIndex": 5702,
+      "remaining": [
         "4xLPeN4iF68",
+        "d1MjIkkfY6I"
+      ],
+      "aired": [
+        "A1wsiJhTQJI",
         "upRoDSqfnOs",
-        "VL6_TMqCN7g",
-        "A1wsiJhTQJI"
+        "VL6_TMqCN7g"
       ]
     },
     "stories-fr-emotional": {
