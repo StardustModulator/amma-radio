@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T15:43:11.696Z",
+  "generatedAt": "2026-12-15T12:43:05.580Z",
   "channels": [
     {
       "id": "UC6ygpyydpFHCJK_KiXRUVNQ",
@@ -8,9 +8,9 @@
         "te": "ఆరియా అమృత్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-14T15:43:11.696Z",
-      "listed": 61,
-      "onAir": 60,
+      "lastListedAt": "2026-12-15T12:43:05.580Z",
+      "listed": 64,
+      "onAir": 63,
       "skipped": [
         {
           "id": "7IwaQjlGUO0",
@@ -19,9 +19,9 @@
         }
       ],
       "newest": {
-        "id": "Hi7rfkw8UPc",
-        "title": "telugu romantic  sweet song",
-        "publishedAt": "2026-12-04T23:30:23.000Z",
+        "id": "u79JWpbdxno",
+        "title": "దమ్మాయిగూడ బాలాత్రిపురసుందరి క్షేత్ర మహిమ",
+        "publishedAt": "2026-12-15T09:49:48.000Z",
         "onAir": true
       }
     },
@@ -32,7 +32,7 @@
         "te": "ఆరియా అమృత్ ఇంగ్లీష్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-14T15:43:11.696Z",
+      "lastListedAt": "2026-12-15T12:43:05.580Z",
       "listed": 5,
       "onAir": 5,
       "skipped": [],
@@ -50,7 +50,7 @@
         "te": "ఆరియా అమృత్ తెలుగు కథలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-14T15:43:11.696Z",
+      "lastListedAt": "2026-12-15T12:43:05.580Z",
       "listed": 36,
       "onAir": 36,
       "skipped": [],
@@ -63,10 +63,10 @@
     }
   ],
   "stations": {
-    "bhakti": 36,
-    "telugu": 45,
+    "bhakti": 39,
+    "telugu": 49,
     "hindi": 4,
-    "english": 7,
+    "english": 6,
     "spanish": 3,
     "french": 0,
     "stories-te": 42,
