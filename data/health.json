@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T12:43:05.580Z",
+  "generatedAt": "2026-12-16T06:36:09.930Z",
   "channels": [
     {
       "id": "UC6ygpyydpFHCJK_KiXRUVNQ",
@@ -8,9 +8,9 @@
         "te": "ఆరియా అమృత్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-15T12:43:05.580Z",
-      "listed": 64,
-      "onAir": 63,
+      "lastListedAt": "2026-12-16T06:36:09.930Z",
+      "listed": 65,
+      "onAir": 64,
       "skipped": [
         {
           "id": "7IwaQjlGUO0",
@@ -19,9 +19,9 @@
         }
       ],
       "newest": {
-        "id": "u79JWpbdxno",
-        "title": "దమ్మాయిగూడ బాలాత్రిపురసుందరి క్షేత్ర మహిమ",
-        "publishedAt": "2026-12-15T09:49:48.000Z",
+        "id": "jWjHoJ4cW2Y",
+        "title": "ఓం శ్రీ బాలా త్రిపుర వాసిని",
+        "publishedAt": "2026-12-16T05:30:34.000Z",
         "onAir": true
       }
     },
@@ -32,7 +32,7 @@
         "te": "ఆరియా అమృత్ ఇంగ్లీష్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-15T12:43:05.580Z",
+      "lastListedAt": "2026-12-16T06:36:09.930Z",
       "listed": 5,
       "onAir": 5,
       "skipped": [],
@@ -50,7 +50,7 @@
         "te": "ఆరియా అమృత్ తెలుగు కథలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-15T12:43:05.580Z",
+      "lastListedAt": "2026-12-16T06:36:09.930Z",
       "listed": 36,
       "onAir": 36,
       "skipped": [],
@@ -63,8 +63,8 @@
     }
   ],
   "stations": {
-    "bhakti": 39,
-    "telugu": 49,
+    "bhakti": 40,
+    "telugu": 50,
     "hindi": 4,
     "english": 6,
     "spanish": 3,
