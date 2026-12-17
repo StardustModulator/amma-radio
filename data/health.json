@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T17:59:29.429Z",
+  "generatedAt": "2026-12-17T00:09:46.935Z",
   "channels": [
     {
       "id": "UC6ygpyydpFHCJK_KiXRUVNQ",
@@ -8,7 +8,7 @@
         "te": "ఆరియా అమృత్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-16T17:59:29.429Z",
+      "lastListedAt": "2026-12-17T00:09:46.935Z",
       "listed": 65,
       "onAir": 64,
       "skipped": [
@@ -32,14 +32,14 @@
         "te": "ఆరియా అమృత్ ఇంగ్లీష్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-16T17:59:29.429Z",
-      "listed": 5,
-      "onAir": 5,
+      "lastListedAt": "2026-12-17T00:09:46.935Z",
+      "listed": 8,
+      "onAir": 8,
       "skipped": [],
       "newest": {
-        "id": "VL6_TMqCN7g",
-        "title": "education sweet spanish song 1",
-        "publishedAt": "2026-11-29T11:00:25.000Z",
+        "id": "N9150_SkB4k",
+        "title": "À l'écoute de l'océan Beautiful French song",
+        "publishedAt": "2026-12-16T19:00:04.000Z",
         "onAir": true
       }
     },
@@ -50,7 +50,7 @@
         "te": "ఆరియా అమృత్ తెలుగు కథలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-16T17:59:29.429Z",
+      "lastListedAt": "2026-12-17T00:09:46.935Z",
       "listed": 36,
       "onAir": 36,
       "skipped": [],
@@ -66,9 +66,9 @@
     "bhakti": 40,
     "telugu": 50,
     "hindi": 4,
-    "english": 6,
-    "spanish": 3,
-    "french": 0,
+    "english": 7,
+    "spanish": 4,
+    "french": 1,
     "stories-te": 42,
     "stories-hi": 0,
     "stories-en": 0,
