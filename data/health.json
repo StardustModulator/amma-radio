@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T18:28:43.808Z",
+  "generatedAt": "2026-12-17T22:50:13.765Z",
   "channels": [
     {
       "id": "UC6ygpyydpFHCJK_KiXRUVNQ",
@@ -8,7 +8,7 @@
         "te": "ఆరియా అమృత్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-17T18:28:43.808Z",
+      "lastListedAt": "2026-12-17T22:50:13.765Z",
       "listed": 65,
       "onAir": 64,
       "skipped": [
@@ -32,7 +32,7 @@
         "te": "ఆరియా అమృత్ ఇంగ్లీష్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-17T18:28:43.808Z",
+      "lastListedAt": "2026-12-17T22:50:13.765Z",
       "listed": 9,
       "onAir": 9,
       "skipped": [],
@@ -50,7 +50,7 @@
         "te": "ఆరియా అమృత్ తెలుగు కథలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-17T18:28:43.808Z",
+      "lastListedAt": "2026-12-17T22:50:13.765Z",
       "listed": 36,
       "onAir": 36,
       "skipped": [],
