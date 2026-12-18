@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T09:41:41.061Z",
+  "generatedAt": "2026-12-18T16:17:09.334Z",
   "channels": [
     {
       "id": "UC6ygpyydpFHCJK_KiXRUVNQ",
@@ -8,7 +8,7 @@
         "te": "ఆరియా అమృత్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-18T09:41:41.061Z",
+      "lastListedAt": "2026-12-18T16:17:09.334Z",
       "listed": 65,
       "onAir": 64,
       "skipped": [
@@ -32,14 +32,14 @@
         "te": "ఆరియా అమృత్ ఇంగ్లీష్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-18T09:41:41.061Z",
-      "listed": 9,
-      "onAir": 9,
+      "lastListedAt": "2026-12-18T16:17:09.334Z",
+      "listed": 10,
+      "onAir": 10,
       "skipped": [],
       "newest": {
-        "id": "qatqzLe_Fgg",
-        "title": "Une Douce Mélodie d'Amour Beautiful  French Song",
-        "publishedAt": "2026-12-17T16:00:19.000Z",
+        "id": "7A17cK04HN8",
+        "title": "À l'écoute de l'océan Beautiful French song[Remix]",
+        "publishedAt": "2026-12-18T16:00:40.000Z",
         "onAir": true
       }
     },
@@ -50,7 +50,7 @@
         "te": "ఆరియా అమృత్ తెలుగు కథలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-18T09:41:41.061Z",
+      "lastListedAt": "2026-12-18T16:17:09.334Z",
       "listed": 36,
       "onAir": 36,
       "skipped": [],
@@ -68,7 +68,7 @@
     "hindi": 4,
     "english": 7,
     "spanish": 4,
-    "french": 2,
+    "french": 3,
     "stories-te": 42,
     "stories-hi": 0,
     "stories-en": 0,
