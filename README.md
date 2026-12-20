@@ -201,6 +201,20 @@ time ─────────────────────────
 - Playback starts only after **POWER** is pressed and the window is at least half on screen.
 - Referrer is not suppressed. The API key never reaches the browser (CI checks `grep -r AIza dist`).
 
+## When something doesn't play
+
+A panel under the picture says what is wrong and offers **Try again**. It never starts playback by itself.
+
+| What happened                                              | What she is offered                                       |
+| ---------------------------------------------------------- | --------------------------------------------------------- |
+| No internet, or the station list didn't load               | Try again                                                 |
+| The YouTube player didn't open (error, or 20 s of nothing) | Try again, or her channels on YouTube                     |
+| 3 errors in a row, or 45 s with no progress                | Try again, or up to 4 other stations that have programmes |
+
+With the radio off, Try again only reconnects. The automatic skipping and waiting described above is
+unchanged. The panel is an [OpenUI](https://github.com/thesysdev/openui) program built from a fixed template
+(`src/lib/recovery.ts`) and rendered by `src/components/StationRecovery.tsx`; no AI model is involved.
+
 ## Known limitations
 
 - **Phones:** YouTube usually stops when the screen locks or the browser goes to the background. Lock-screen
@@ -242,6 +256,8 @@ See [`docs/PLAN.md`](docs/PLAN.md) for the architecture.
   [tahsingibi/orbitcast](https://github.com/tahsingibi/orbitcast) (MIT) — re-implemented here.
 - Schedule-as-static-JSON idea from [hfactor/cinema-radio](https://github.com/hfactor/cinema-radio) (idea only).
 - Knobs: [react-knob-headless](https://github.com/satelllte/react-knob-headless) (MIT).
-- Fonts: Limelight, Ramabhadra, Mandali, Courier Prime (Google Fonts, SIL OFL).
+- Fonts: Dune Rise by Fontswan (bundled, SIL OFL: `public/fonts/License.txt`); Mandali and Noto Sans
+  Devanagari (Google Fonts, SIL OFL) for the letters Dune Rise lacks.
+- Recovery panel: [OpenUI](https://github.com/thesysdev/openui) (MIT).
 - `public/sounds/static.mp3`: generated with ffmpeg for this project (CC0).
 - All songs and stories © Aria Amruth. Code: MIT.

@@ -23,6 +23,13 @@ export function loadYouTubeApi(): Promise<typeof YT> {
   return apiPromise;
 }
 
+/** Forget a player script that never finished loading, so the next attempt fetches it again. */
+export function resetYouTubeApi(): void {
+  if (window.YT?.Player) return;
+  apiPromise = undefined;
+  Reflect.deleteProperty(window, 'YT'); // A half-loaded namespace can prevent a retry.
+}
+
 /** Error codes that mean "this video can't play here" → skip to the deterministic filler. */
 export const SKIP_ERROR_CODES = new Set([2, 5, 100, 101, 150]);
 

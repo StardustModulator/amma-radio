@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatClock } from '../lib/duration';
 import { t as tr, type I18nKey, type Lang } from '../lib/i18n';
+import { alternatives, recoveryProgram, recoveryText } from '../lib/recovery';
 import { bandOf, type Band } from '../lib/stations';
 import { useRadio } from '../useRadio';
 import { AboutDialog, channelUrl } from './AboutDialog';
@@ -9,6 +10,7 @@ import { OnAirLamp } from './OnAirLamp';
 import { PictureWindow } from './PictureWindow';
 import { PowerSwitch } from './PowerSwitch';
 import { StationKeys } from './StationKeys';
+import { StationRecovery } from './StationRecovery';
 import { TuningDial } from './TuningDial';
 import { VuMeter } from './VuMeter';
 
@@ -90,8 +92,15 @@ export function RadioCabinet() {
   const total = track?.np.dur ?? 0;
   const elapsed = track ? Math.min(total, Math.max(0, total - left)) : 0;
   const progress = total ? (elapsed / total) * 100 : 0;
+  // (offline, what is already loaded may still be playing; with any other fault nothing is)
   const playing =
-    r.powered && (r.status === 'playing' || r.status === 'ad' || r.status === 'tuning');
+    r.powered &&
+    (!r.fault || r.fault === 'offline') &&
+    (r.status === 'playing' || r.status === 'ad' || r.status === 'tuning');
+
+  const programmes = (id: string) => r.data?.schedule.fallbackOrder[id]?.length ?? 0;
+  const others = alternatives(r.dial, r.station, programmes, r.failed);
+  const trouble = r.fault && recoveryText(r.fault, r.retryState, lang);
 
   useEffect(() => {
     if (info) document.title = `${info.stationName.en} · ${info.tagline.te}`;
@@ -172,9 +181,10 @@ export function RadioCabinet() {
   }, []);
 
   let statusLine = '';
-  if (r.status === 'loading') statusLine = L('loading');
+  if (r.fault)
+    statusLine = ''; // the recovery panel says it
+  else if (r.status === 'loading') statusLine = L('loading');
   else if (r.status === 'empty') statusLine = L('noSongs');
-  else if (r.status === 'error') statusLine = L('noSongs');
   else if (r.status === 'warming') statusLine = L('loading');
   else if (r.status === 'tuning') statusLine = L('tuning');
   else if (r.status === 'ad') statusLine = `${tr('te', 'adBreak')} / ${tr('en', 'adBreak')}`;
@@ -231,6 +241,7 @@ export function RadioCabinet() {
           <section
             className={`screen ${tv ? 'screen--tv' : ''} ${r.powered ? 'screen--on' : 'screen--off'}`}
             aria-label={L('pictureWindow')}
+            tabIndex={-1}
           >
             {tv ? (
               <div className="screen__bar">
@@ -283,7 +294,7 @@ export function RadioCabinet() {
                 </div>
               ) : null}
               <div aria-live="polite" aria-atomic="true">
-                {r.empty && r.status !== 'loading' ? (
+                {r.data && r.empty ? (
                   <div className="soon" data-testid="coming-soon">
                     <p className="soon__title">
                       <span lang="te">{tr('te', 'comingSoon')}</span> ·{' '}
@@ -339,15 +350,33 @@ export function RadioCabinet() {
                   {statusLine}
                 </p>
               ) : null}
-              {!r.powered && r.status === 'error' ? (
-                <p className="status" role="status">
-                  {statusLine}
-                </p>
-              ) : null}
               {r.powered && track?.np.fallback ? (
                 <p className="status">{L('fallbackMode')}</p>
               ) : null}
             </div>
+            {/* always mounted, so screen readers announce the fault and each retry's result */}
+            <p className="sr-only" role="status" data-testid="recovery-status">
+              {trouble ? `${trouble.title}. ${trouble.note || trouble.body}` : ''}
+            </p>
+            {r.fault && trouble ? (
+              <StationRecovery
+                program={recoveryProgram({
+                  fault: r.fault,
+                  retry: r.retryState,
+                  lang,
+                  stations: others,
+                  programmes,
+                  channels: (info?.channels ?? []).map((c) => ({
+                    name: c.label[lang],
+                    url: channelUrl(c),
+                  })),
+                })}
+                stationIds={others.map((s) => s.id)}
+                onRetry={r.retry}
+                onTune={r.tuneTo}
+                fallback={{ title: trouble.title, retry: L('retry') }}
+              />
+            ) : null}
           </section>
 
           <section className="stations" aria-labelledby="stations-title">
