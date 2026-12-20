@@ -204,6 +204,8 @@ time ─────────────────────────
 ## When something doesn't play
 
 A panel under the picture says what is wrong and offers **Try again**. It never starts playback by itself.
+See the [offline phone view](docs/offline.png). Dense text uses locally bundled Roboto
+([Apache 2.0](public/fonts/Roboto-LICENSE.txt)) with script-specific fallback.
 
 | What happened                                              | What she is offered                                       |
 | ---------------------------------------------------------- | --------------------------------------------------------- |

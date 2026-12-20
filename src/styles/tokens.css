@@ -7,6 +7,28 @@
   font-style: normal;
   font-display: swap;
 }
+/* Roboto, Apache 2.0: fonts/Roboto-LICENSE.txt */
+@font-face {
+  font-family: 'Roboto';
+  src: url('/fonts/Roboto-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Roboto';
+  src: url('/fonts/Roboto-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Roboto';
+  src: url('/fonts/Roboto-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
 :root {
   --s-100: #f7eace;
   --s-200: #e8ce9b;
@@ -36,14 +58,21 @@
   --ink-soft: var(--s-700);
   --vu: 0;
 
-  /* Dune Rise first; the browser takes only the glyphs it lacks (Telugu, Devanagari, any missing
-     accent or symbol) from the faces after it, so no name ever loses a letter. */
-  --font-ui:
-    'Dune Rise', 'Mandali', 'Noto Sans Telugu', 'Noto Sans Devanagari', system-ui, sans-serif;
-  --font-deco: var(--font-ui);
-  --font-te-display: var(--font-ui);
-  --font-te: var(--font-ui);
-  --font-mono: var(--font-ui);
+  /* Two faces: Dune Rise for names, titles and labels; Roboto for sentences, numbers and small
+     text. The browser takes only the glyphs each lacks (Telugu, Devanagari, any missing accent or
+     symbol) from the faces after it, so no name ever loses a letter. */
+  --font-display:
+    'Dune Rise', 'Roboto', 'Mandali', 'Noto Sans Telugu', 'Noto Sans Devanagari', system-ui,
+    sans-serif;
+  --font-body:
+    'Roboto', 'Mandali', 'Noto Sans Telugu', 'Noto Sans Devanagari', system-ui, sans-serif;
+
+  /* the names cabinet.css uses */
+  --font-deco: var(--font-display);
+  --font-te-display: var(--font-display);
+  --font-ui: var(--font-body);
+  --font-te: var(--font-body);
+  --font-mono: var(--font-body);
   --radius: 22px;
 }
 @supports (color: oklch(0.5 0.1 78)) {

@@ -1,14 +1,39 @@
-/* Saffron + Dune Rise over the cabinet's structure (cabinet.css keeps layout and motion), then the
-   recovery panel. Loaded last. Gradients stay on the rail, dial, active keys and main buttons. */
+/* Saffron, Dune Rise and Roboto over the cabinet's structure (cabinet.css keeps layout and motion),
+   then the recovery panel. Loaded last. Gradients stay on the rail, dial, active keys and main
+   buttons. */
 
 /* ----------------------------------------------------------------- type */
-html,
-body,
-body * {
-  font-family: var(--font-ui) !important;
-  font-synthesis: none; /* one weight: no smeared fake bold or italics */
+/* names, titles and labels; everything else is Roboto (tokens.css) */
+.lamp,
+.screen__live,
+.screen__station,
+.dial__region,
+.dial__region:lang(te),
+.band,
+.key__main,
+.knob__label-en,
+.nowcard__next b,
+.nowcard__next b:lang(te),
+.turnon__text span[lang='en'],
+.soon__station,
+.plate-btn,
+.statuspage h2,
+.recovery h2,
+.recovery h3,
+.recovery__retry,
+.recovery__option b {
+  font-family: var(--font-display);
+}
+/* numbers that tick or line up */
+.dial__mhz,
+.dial__station b,
+.progress__times,
+.key__freq {
+  font-variant-numeric: tabular-nums;
 }
 body {
+  font-family: var(--font-body);
+  font-synthesis: none; /* Dune Rise has one weight: no smeared fake bold or italics */
   font-size: 1rem;
   line-height: 1.5;
   background: var(--s-900);
@@ -209,6 +234,9 @@ body {
 .recovery p {
   margin: 0 0 10px;
   font-weight: 400;
+}
+.recovery p {
+  max-width: 68ch;
 }
 .recovery h2 {
   font-size: 1.2rem;

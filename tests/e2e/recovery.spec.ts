@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { t } from '../../src/lib/i18n';
 
 // A YouTube stub that can refuse every video (`__refuse`) and whose playback time really moves.
 const YT_STUB = `
@@ -148,3 +149,42 @@ test('offline says so, offers no stations, and clears when the connection return
   await expect(panel(page)).toHaveCount(0);
   expect(await loads(page)).toBe(0);
 });
+
+for (const size of [
+  { name: 'phone', width: 360, height: 740 },
+  { name: 'desktop', width: 1280, height: 900 },
+]) {
+  test(`Telugu, offline (${size.name}): whole text, both fonts, retry stays silent`, async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.addInitScript(() => localStorage.setItem('amma-radio:lang', 'te'));
+    await page.goto('./');
+    await expect(page.locator('.turnon')).toBeEnabled();
+    // really loads the bundled files (a missing one rejects)
+    for (const font of ['16px "Dune Rise"', '16px Roboto', '500 16px Roboto', '700 16px Roboto'])
+      expect(await page.evaluate(async (f) => (await document.fonts.load(f)).length, font)).toBe(1);
+
+    await context.setOffline(true);
+    const title = panel(page).getByRole('heading', { name: t('te', 'offlineTitle') });
+    const body = panel(page).getByText(t('te', 'offlineBody'));
+    await expect(title).toHaveCSS('font-family', /^"?Dune Rise/);
+    await expect(body).toHaveCSS('font-family', /^"?Roboto/);
+    await expect(body).toHaveCSS('font-size', '16px');
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
+
+    await panel(page)
+      .getByRole('button', { name: t('te', 'retry') })
+      .click();
+    await expect(panel(page)).toContainText(t('te', 'retryFailed'));
+
+    await context.setOffline(false);
+    await expect(panel(page)).toHaveCount(0);
+    await expect(page.getByTestId('power')).toHaveAttribute('aria-pressed', 'false');
+    await page.waitForTimeout(700);
+    expect(await loads(page)).toBe(0);
+  });
+}
