@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T08:59:36.060Z",
+  "generatedAt": "2026-12-21T19:02:51.496Z",
   "channels": [
     {
       "id": "UC6ygpyydpFHCJK_KiXRUVNQ",
@@ -8,7 +8,7 @@
         "te": "ఆరియా అమృత్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-21T08:59:36.060Z",
+      "lastListedAt": "2026-12-21T19:02:51.496Z",
       "listed": 65,
       "onAir": 64,
       "skipped": [
@@ -32,14 +32,14 @@
         "te": "ఆరియా అమృత్ ఇంగ్లీష్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-21T08:59:36.060Z",
-      "listed": 12,
-      "onAir": 12,
+      "lastListedAt": "2026-12-21T19:02:51.496Z",
+      "listed": 11,
+      "onAir": 11,
       "skipped": [],
       "newest": {
-        "id": "_r81cw-Rnt8",
-        "title": "sunrise Sweet English Song",
-        "publishedAt": "2026-12-21T04:30:26.000Z",
+        "id": "sM6gR3Qjz0Y",
+        "title": "Al Ritmo de las Olas Contigo Beautiful spanish Song",
+        "publishedAt": "2026-12-19T16:00:31.000Z",
         "onAir": true
       }
     },
@@ -50,7 +50,7 @@
         "te": "ఆరియా అమృత్ తెలుగు కథలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-21T08:59:36.060Z",
+      "lastListedAt": "2026-12-21T19:02:51.496Z",
       "listed": 36,
       "onAir": 36,
       "skipped": [],
@@ -66,7 +66,7 @@
     "bhakti": 40,
     "telugu": 50,
     "hindi": 4,
-    "english": 8,
+    "english": 7,
     "spanish": 5,
     "french": 3,
     "stories-te": 42,
