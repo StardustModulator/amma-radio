@@ -51,6 +51,20 @@ const en = {
   statusLink: 'Radio health',
   statusTitle: 'Radio health',
   statusBack: 'Back to the radio',
+  offlineTitle: 'No internet connection',
+  offlineBody:
+    'Check the connection, then press Try again. Something already loaded may keep playing.',
+  dataTitle: 'The station list did not load',
+  dataBody: 'Check the connection, then press Try again.',
+  playerTitle: 'The YouTube player did not open',
+  playerBody: 'Press Try again, or open a channel on YouTube (in a new tab).',
+  stationTitle: 'This station is not playing right now',
+  stationBody: 'YouTube is not sending it. Try again, or choose one of these.',
+  retry: 'Try again',
+  retrying: 'Trying…',
+  retryFailed: 'Still not available. You can try again.',
+  otherStations: 'Other stations with programmes',
+  onYouTube: 'Open on YouTube',
 } as const;
 
 export type I18nKey = keyof typeof en;
@@ -106,6 +120,19 @@ const te: Record<I18nKey, string> = {
   statusLink: 'రేడియో ఆరోగ్యం',
   statusTitle: 'రేడియో ఆరోగ్యం',
   statusBack: 'రేడియోకి తిరిగి',
+  offlineTitle: 'ఇంటర్నెట్ కనెక్షన్ లేదు',
+  offlineBody: 'కనెక్షన్ చూసుకుని, మళ్ళీ ప్రయత్నించండి నొక్కండి. ఇప్పటికే లోడ్ అయినది ప్లే అవుతూ ఉండవచ్చు.',
+  dataTitle: 'స్టేషన్ల జాబితా లోడ్ కాలేదు',
+  dataBody: 'కనెక్షన్ చూసుకుని, మళ్ళీ ప్రయత్నించండి నొక్కండి.',
+  playerTitle: 'యూట్యూబ్ ప్లేయర్ తెరుచుకోలేదు',
+  playerBody: 'మళ్ళీ ప్రయత్నించండి నొక్కండి, లేదా యూట్యూబ్‌లో ఛానెల్ తెరవండి (కొత్త ట్యాబ్‌లో).',
+  stationTitle: 'ఈ స్టేషన్ ఇప్పుడు ప్లే కావడం లేదు',
+  stationBody: 'యూట్యూబ్ నుంచి రావడం లేదు. మళ్ళీ ప్రయత్నించండి, లేదా వీటిలో ఒకటి ఎంచుకోండి.',
+  retry: 'మళ్ళీ ప్రయత్నించండి',
+  retrying: 'ప్రయత్నిస్తోంది…',
+  retryFailed: 'ఇంకా అందుబాటులో లేదు. మళ్ళీ ప్రయత్నించవచ్చు.',
+  otherStations: 'కార్యక్రమాలు ఉన్న ఇతర స్టేషన్లు',
+  onYouTube: 'యూట్యూబ్‌లో తెరవండి',
 };
 
 export const dictionaries: Record<Lang, Record<I18nKey, string>> = { en, te };

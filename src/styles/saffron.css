@@ -1,0 +1,317 @@
+/* Saffron, Dune Rise and Roboto over the cabinet's structure (cabinet.css keeps layout and motion),
+   then the recovery panel. Loaded last. Gradients stay on the rail, dial, active keys and main
+   buttons. */
+
+/* ----------------------------------------------------------------- type */
+/* names, titles and labels; everything else is Roboto (tokens.css) */
+.lamp,
+.screen__live,
+.screen__station,
+.dial__region,
+.dial__region:lang(te),
+.band,
+.key__main,
+.knob__label-en,
+.nowcard__next b,
+.nowcard__next b:lang(te),
+.turnon__text span[lang='en'],
+.soon__station,
+.plate-btn,
+.statuspage h2,
+.recovery h2,
+.recovery h3,
+.recovery__retry,
+.recovery__option b {
+  font-family: var(--font-display);
+}
+/* numbers that tick or line up */
+.dial__mhz,
+.dial__station b,
+.progress__times,
+.key__freq {
+  font-variant-numeric: tabular-nums;
+}
+body {
+  font-family: var(--font-body);
+  font-synthesis: none; /* Dune Rise has one weight: no smeared fake bold or italics */
+  font-size: 1rem;
+  line-height: 1.5;
+  background: var(--s-900);
+}
+/* Dune Rise is wide: no extra tracking, and names wrap instead of being cut off. */
+.nameplate__name,
+.dial__mhz b,
+.dial__band,
+.dial__region,
+.dial__name[lang='en'],
+.screen__live,
+.nowcard__next b,
+.power__en,
+.knob__label-en {
+  letter-spacing: 0;
+}
+.dial__name,
+.dial__sub,
+.screen__station,
+.nowcard__next,
+.key__main,
+.key__sub,
+.band__sub {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.status,
+.screen__station,
+.nowcard__channel,
+.nowcard__next,
+.progress__times,
+.turnon__text span[lang='en'],
+.soon__body,
+.chip,
+.mobile-note,
+.key__main,
+.key__sub,
+.key__sub[lang='te'],
+.stations .keyhint,
+.about,
+.statuspage h2 {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.lamp,
+.screen__bar,
+.screen__tv,
+.nowcard__next b,
+.nowcard__next b:lang(te),
+.band__sub,
+.band__sub[lang='te'],
+.knob__label-te,
+.knob__label-en,
+.power__en,
+.power__state,
+.dial__sub,
+.key__freq {
+  font-size: 0.85rem;
+}
+.screen__bar,
+.band,
+.foot__links {
+  flex-wrap: wrap;
+}
+.screen__station {
+  flex: 1 1 9rem;
+}
+.band {
+  gap: 2px 8px;
+  padding: 6px 8px;
+}
+.progress__times {
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
+/* ----------------------------------------------------------------- colour */
+.room {
+  background: linear-gradient(180deg, var(--s-800), var(--s-900) 60%);
+}
+.room--night {
+  background: var(--s-900);
+}
+.cabinet {
+  background: linear-gradient(180deg, var(--s-700), var(--s-800));
+}
+.nameplate {
+  background: linear-gradient(180deg, var(--s-200), var(--s-300));
+}
+.cabinet__face {
+  background: var(--s-100);
+}
+.dial {
+  background: linear-gradient(180deg, var(--s-200), var(--s-300));
+}
+.dial__step,
+.power,
+.band--open {
+  background: linear-gradient(180deg, var(--s-700), var(--s-900));
+  color: var(--s-100);
+}
+.dial__readout {
+  background: var(--s-900);
+  color: var(--s-300);
+  text-shadow: none;
+}
+.dial:not(.dial--on) .dial__readout {
+  color: var(--s-400);
+}
+.dial__station--active {
+  background: var(--s-900);
+  color: var(--s-200);
+}
+.screen:not(.screen--tv) {
+  background: var(--s-900);
+  box-shadow: 0 0 0 2px var(--s-500);
+}
+.screen__live,
+.nowcard__channel,
+.nowcard__next,
+.progress__times,
+.soon__body {
+  color: var(--s-200);
+}
+.nowcard__title {
+  color: var(--s-100);
+}
+.status {
+  color: inherit;
+}
+.screen__live--on i,
+.band__lamp--on,
+.key--down .key__lamp,
+.power--on .power__pilot {
+  background: var(--ember);
+  box-shadow: 0 0 6px 1px var(--ember);
+}
+.turnon,
+.recovery__retry {
+  background: linear-gradient(180deg, var(--s-300), var(--s-400));
+  color: var(--s-900);
+  box-shadow: none;
+}
+.turnon__text span[lang='en'] {
+  opacity: 1;
+}
+.key,
+.key--soon:not(.key--down) {
+  background: linear-gradient(180deg, #fff, var(--s-100));
+  box-shadow: 0 2px 0 var(--s-300);
+}
+.key--down {
+  background: linear-gradient(180deg, var(--s-200), var(--s-300));
+  box-shadow: inset 0 0 0 2px var(--s-700);
+}
+.key--soon:not(.key--down) .key__main {
+  opacity: 1;
+}
+.key__sub--soon {
+  font-style: normal;
+  color: var(--s-700);
+}
+.langswitch button[aria-pressed='true'] {
+  color: var(--s-900);
+}
+.mobile-note {
+  opacity: 1;
+}
+.statuspage__ok {
+  color: var(--s-200);
+}
+.about a {
+  color: var(--s-700);
+}
+/* on the light face a pale focus ring disappears: use a dark one there */
+.cabinet__face :focus-visible,
+.about :focus-visible {
+  outline-color: var(--s-900);
+}
+.screen:focus-visible,
+.screen :focus-visible {
+  outline-color: var(--s-200);
+}
+
+/* ----------------------------------------------------------------- recovery panel */
+.recovery {
+  grid-column: 1 / -1;
+  margin-top: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--s-100);
+  color: var(--s-900);
+  overflow-wrap: anywhere;
+}
+.recovery h2,
+.recovery h3,
+.recovery p {
+  margin: 0 0 10px;
+  font-weight: 400;
+}
+.recovery p {
+  max-width: 68ch;
+}
+.recovery h2 {
+  font-size: 1.2rem;
+  line-height: 1.35;
+}
+.recovery h3 {
+  margin-top: 16px;
+  font-size: 1rem;
+}
+.recovery__try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.recovery__retry {
+  min-height: 48px;
+  padding: 8px 20px;
+  border: 2px solid var(--s-700);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.recovery__retry[aria-disabled='true'] {
+  background: var(--s-200);
+  cursor: progress;
+}
+.recovery__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 8px;
+}
+.recovery__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--s-600);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--s-900);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.recovery__option:hover {
+  background: var(--s-200);
+}
+.recovery__option b,
+.recovery__option span > span,
+.recovery__option small {
+  display: block;
+  font-size: 1rem;
+  font-weight: 400;
+}
+.recovery__option small {
+  font-size: 0.85rem;
+  color: var(--s-700);
+}
+.recovery :focus-visible {
+  outline-color: var(--s-900);
+}
+.screen--tv {
+  justify-content: safe center;
+  overflow-y: auto;
+}
+
+/* the wide face needs a wider station list */
+@media (min-width: 900px) {
+  .cabinet__face {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+}
+@media (min-width: 1600px) {
+  .cabinet__face {
+    grid-template-columns: minmax(0, 1fr) 330px;
+  }
+}

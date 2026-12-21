@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ServerClock } from './lib/clock';
 import { setMediaHandlers, setMediaMetadata } from './lib/media-session';
 import { nowPlaying, pickFiller } from './lib/now-playing';
-import { createPlayer, SKIP_ERROR_CODES } from './lib/player';
+import { createPlayer, loadYouTubeApi, resetYouTubeApi, SKIP_ERROR_CODES } from './lib/player';
+import { pickFault, type RetryState } from './lib/recovery';
 import { dialOrder, findStation, stepStation as nextOnDial } from './lib/stations';
 import { playTuningStatic, stopTuningStatic } from './lib/tuning-static';
 import type { CatalogMinItem, NowPlaying, PublicStationInfo, ScheduleFile } from './lib/types';
@@ -63,6 +64,10 @@ const STALL_MS = 45_000;
 const MAX_RETRIES = 4;
 /** Listener time may fall this far behind the station's clock before rejoining it. */
 const MAX_LAG_MS = 45 * 60_000;
+/** This many errors in a row, with nothing heard in between: offer recovery. */
+const ERRORS_BEFORE_RECOVERY = 3;
+/** A player (or a retry) that hasn't worked after this long is reported as failed. */
+const GIVE_UP_WAITING_MS = 20_000;
 /** How long a video that errored is skipped: "can't play here" errors vs. one-off hiccups. */
 const BAD_FOR_MS = (code: number) => (code === 2 || code === 5 ? 5 * 60_000 : 60 * 60_000);
 
@@ -191,31 +196,86 @@ export function useRadio(
   }, [dial, wanted, data, isEmpty, tunedHere]);
   const empty = stationIsEmpty(data?.schedule, station?.id);
 
-  // ---- load data + clock
+  // ---- what is unavailable (this only watches playback; see `retry` for the way back)
+  const [offline, setOffline] = useState(() => navigator.onLine === false);
+  const [dataFailed, setDataFailed] = useState(false);
+  const [playerFailed, setPlayerFailed] = useState(false);
+  /** Stations that wouldn't play in this visit and haven't been heard since. */
+  const [failed, setFailed] = useState<string[]>([]);
+  const [retryState, setRetryState] = useState<RetryState>('idle');
+  const errorsInARow = useRef(0);
+  const heardRef = useRef({ loadedAt: 0, ct: 0 });
+  const stationFailed = powered && !empty && !!station && failed.includes(station.id);
+  const fault = pickFault({ offline, hasData: !!data, dataFailed, playerFailed, stationFailed });
+
+  const retryDidFail = useCallback(() => setRetryState((s) => (s === 'trying' ? 'failed' : s)), []);
+  const markFailed = useCallback(
+    (id: string) => {
+      setFailed((f) => (f.includes(id) ? f : [...f, id]));
+      retryDidFail();
+    },
+    [retryDidFail],
+  );
+  const clearFailed = useCallback((id: string) => {
+    errorsInARow.current = 0;
+    setFailed((f) => (f.includes(id) ? f.filter((x) => x !== id) : f));
+  }, []);
+
   useEffect(() => {
-    let alive = true;
-    loadRadioData()
-      .then((d) => {
-        if (!alive) return;
-        setData(d);
-        setStatus(d.info.stations.length ? 'off' : 'empty');
-      })
-      .catch(() => alive && setStatus('error'));
+    const on = () => setOffline(false);
+    const off = () => setOffline(true);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+  useEffect(() => {
+    if (!fault) setRetryState('idle');
+  }, [fault]);
+  useEffect(() => {
+    if (retryState !== 'trying') return;
+    const timer = window.setTimeout(retryDidFail, GIVE_UP_WAITING_MS);
+    return () => window.clearTimeout(timer);
+  }, [retryState, retryDidFail]);
+  // A blocked player script can hang without an error. (If it does open later, it still works.)
+  useEffect(() => {
+    if (!powered) return;
+    const timer = window.setTimeout(() => {
+      if (!readyRef.current) setPlayerFailed(true);
+    }, GIVE_UP_WAITING_MS);
+    return () => window.clearTimeout(timer);
+  }, [powered]);
+
+  // ---- load data + clock
+  const load = useCallback(async (): Promise<boolean> => {
+    try {
+      const d = await loadRadioData();
+      setData(d);
+      setDataFailed(false);
+      setStatus((s) =>
+        s === 'loading' || s === 'error' ? (d.info.stations.length ? 'off' : 'empty') : s,
+      );
+      return true;
+    } catch {
+      setDataFailed(true);
+      setStatus((s) => (s === 'loading' ? 'error' : s));
+      return false;
+    }
+  }, []);
+  useEffect(() => {
+    void load();
     void clock.calibrate();
     // After each recalibration the drift loop re-seeks automatically if we're > 2 s off.
     const stop = clock.startAutoRecalibrate();
     // Pick up a refreshed schedule every 15 minutes (the hourly job may have extended it).
-    const iv = window.setInterval(() => {
-      loadRadioData()
-        .then((d) => alive && setData(d))
-        .catch(() => {});
-    }, 15 * 60_000);
+    const iv = window.setInterval(() => void load(), 15 * 60_000);
     return () => {
-      alive = false;
       stop();
       window.clearInterval(iv);
     };
-  }, [clock]);
+  }, [clock, load]);
 
   const durationOf = useCallback((id: string) => data?.catalog.get(id)?.durationSec, [data]);
 
@@ -230,34 +290,51 @@ export function useRadio(
     }
   }, []);
 
-  // ---- create the (idle) player once the window is mounted (once per page; StrictMode-safe)
-  const creatingRef = useRef(false);
-  useEffect(() => {
+  // ---- create the (idle) player; a retry replaces one that never became ready
+  const attemptRef = useRef(0);
+  const connectPlayer = useCallback(() => {
     const host = playerHostRef.current;
-    if (!host || creatingRef.current) return;
-    creatingRef.current = true;
+    if (!host) return;
+    const attempt = ++attemptRef.current;
+    const stale = () => attempt !== attemptRef.current;
+    readyRef.current = false;
+    playerRef.current = undefined;
     // YouTube replaces the target element with its iframe, so give it a child React doesn't own.
     const target = document.createElement('div');
-    host.appendChild(target);
-    createPlayer(target, {
-      onReady: () => {
-        readyRef.current = true;
-        applyVolume();
-        setTick((t) => t + 1);
-      },
-      onStateChange: () => setTick((t) => t + 1),
-      onError: (code) => {
-        if (!SKIP_ERROR_CODES.has(code) || !current.current) return;
-        badIds.current.set(current.current.id, Date.now() + BAD_FOR_MS(code));
-        current.current = { ...current.current, key: '' }; // reload → shared filler
-        setStatus('tuning');
-      },
-    })
-      .then((p) => {
-        playerRef.current = p;
-      })
-      .catch(() => setStatus('error'));
-  }, [playerHostRef, applyVolume]);
+    host.replaceChildren(target);
+    const open = async () => {
+      await loadYouTubeApi();
+      if (stale()) return;
+      const p = await createPlayer(target, {
+        onReady: () => {
+          if (stale()) return;
+          readyRef.current = true;
+          setPlayerFailed(false);
+          applyVolume();
+          setTick((t) => t + 1);
+        },
+        onStateChange: () => setTick((t) => t + 1),
+        onError: (code) => {
+          if (!SKIP_ERROR_CODES.has(code) || !current.current) return;
+          badIds.current.set(current.current.id, Date.now() + BAD_FOR_MS(code));
+          errorsInARow.current += 1;
+          if (errorsInARow.current >= ERRORS_BEFORE_RECOVERY) markFailed(current.current.stationId);
+          current.current = { ...current.current, key: '' }; // reload → shared filler
+          setStatus('tuning');
+        },
+      });
+      if (!stale()) playerRef.current = p;
+    };
+    open().catch(() => {
+      if (stale()) return;
+      setPlayerFailed(true);
+      retryDidFail();
+    });
+  }, [playerHostRef, applyVolume, markFailed, retryDidFail]);
+  // Once, when the window is mounted (StrictMode-safe).
+  useEffect(() => {
+    if (!attemptRef.current) connectPlayer();
+  }, [connectPlayer]);
 
   // ---- the sync loop
   useEffect(() => {
@@ -332,6 +409,7 @@ export function useRadio(
         // again rather than giving up on the station.
         badIds.current.clear();
         waitUntilRef.current = real + 20_000;
+        markFailed(station.id);
         current.current = undefined;
         setStatus('tuning');
         return;
@@ -399,6 +477,7 @@ export function useRadio(
           st.tries += 1;
           p.loadVideoById({ videoId: cur.id, startSeconds: Math.max(0, st.good - 2) });
           current.current = { ...cur, loadedAt: real };
+          markFailed(cur.stationId);
         }
       }
     };
@@ -459,16 +538,40 @@ export function useRadio(
       if (cur.filler) setStatus('playing');
     };
 
+    /** The player really moved forward in what we asked for: the station works. (Read-only.) */
+    const noteHeard = (p: YT.Player) => {
+      const cur = current.current;
+      if (!cur?.key || p.getPlayerState() !== 1) return;
+      if (clock.now() - cur.loadedAt <= 1000 || !loadedVideoUrl(p).includes(cur.id)) return;
+      const ct = p.getCurrentTime();
+      const before = heardRef.current;
+      if (before.loadedAt === cur.loadedAt && ct > before.ct) clearFailed(cur.stationId);
+      heardRef.current = { loadedAt: cur.loadedAt, ct };
+    };
+
     const loop = () => {
       const p = playerRef.current;
       if (!p || !readyRef.current || !poweredRef.current) return;
       if (live) liveTick(p);
       else fromStartTick(p);
+      noteHeard(p);
     };
     loop();
     const iv = window.setInterval(loop, 500);
     return () => window.clearInterval(iv);
-  }, [powered, data, station, clock, durationOf, tick, live, isBad, badSet]);
+  }, [
+    powered,
+    data,
+    station,
+    clock,
+    durationOf,
+    tick,
+    live,
+    isBad,
+    badSet,
+    markFailed,
+    clearFailed,
+  ]);
 
   // ---- controls
   const powerOn = useCallback(async () => {
@@ -482,6 +585,8 @@ export function useRadio(
     lastRealRef.current = 0;
     waitUntilRef.current = 0;
     badIds.current.clear(); // a fresh start: give every song another chance
+    errorsInARow.current = 0;
+    setFailed([]);
     setPowered(true);
     const t0 = performance.now();
     const fade = () => {
@@ -514,6 +619,7 @@ export function useRadio(
   const tuneTo = useCallback(
     (id: string) => {
       setTunedHere(true);
+      clearFailed(id);
       waitUntilRef.current = 0; // (a station whose songs all failed shouldn't hold up the next)
       setWanted(id);
       try {
@@ -526,8 +632,36 @@ export function useRadio(
       playStatic(volumeRef.current, poweredRef.current);
       if (poweredRef.current) setStatus('tuning');
     },
-    [isEmpty],
+    [isEmpty, clearFailed],
   );
+
+  /**
+   * "Try again": one attempt at whatever failed, only ever from her press. With the radio off it
+   * reconnects and stays silent; a song that stalled resumes from where it really got to.
+   */
+  const retry = useCallback(() => {
+    setRetryState('trying');
+    if (offline || !data)
+      void load().then((ok) => (ok ? setOffline(false) : setRetryState('failed')));
+    if (playerFailed) {
+      resetYouTubeApi();
+      connectPlayer();
+      return;
+    }
+    const p = playerRef.current;
+    if (!stationFailed || !p || !readyRef.current) return;
+    errorsInARow.current = 0;
+    badIds.current.clear();
+    waitUntilRef.current = 0;
+    const cur = current.current;
+    if (live)
+      current.current = undefined; // rejoin at the shared second on the next tick
+    else if (cur?.key) {
+      stallRef.current.since = 0;
+      p.loadVideoById({ videoId: cur.id, startSeconds: Math.max(0, stallRef.current.good - 2) });
+      current.current = { ...cur, loadedAt: clock.now() };
+    }
+  }, [offline, data, load, playerFailed, connectPlayer, stationFailed, live, clock]);
 
   /** ◀ ▶ buttons, arrow keys, media keys: next/previous station on the dial. */
   const stepStation = useCallback(
@@ -578,5 +712,9 @@ export function useRadio(
     stepStation,
     tuneFx,
     setVolume,
+    fault,
+    failed,
+    retryState,
+    retry,
   };
 }

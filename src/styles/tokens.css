@@ -1,25 +1,85 @@
+/* Saffron (Houssam 06/20): printed 100 / 500 / 900 stops, sampled steps in between.
+   One secondary accent, Ember, for ON AIR and the needle only. */
+@font-face {
+  font-family: 'Dune Rise';
+  src: url('/fonts/Dune_Rise.woff2') format('woff2'); /* SIL OFL 1.1: fonts/License.txt */
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+/* Roboto, Apache 2.0: fonts/Roboto-LICENSE.txt */
+@font-face {
+  font-family: 'Roboto';
+  src: url('/fonts/Roboto-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Roboto';
+  src: url('/fonts/Roboto-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Roboto';
+  src: url('/fonts/Roboto-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
 :root {
-  --walnut-900: #2e1a0e;
-  --walnut-800: #4a2c1a;
-  --walnut-700: #6b3f22;
-  --walnut-600: #8a5530;
-  --bakelite: #efe3c8;
-  --bakelite-dark: #d8c7a2;
-  --brass: #b08d57;
-  --brass-light: #d4b26a;
-  --amber-1: #ffb347;
-  --amber-2: #ff8c1a;
-  --needle: #c0392b;
-  --ink: #2b1d12;
-  --ink-soft: #4a3424;
+  --s-100: #f7eace;
+  --s-200: #e8ce9b;
+  --s-300: #d8b166;
+  --s-400: #c48d16;
+  --s-500: #ad6a00;
+  --s-600: #7e5400;
+  --s-700: #5f3d00;
+  --s-800: #452a00;
+  --s-900: #361500;
+  --ember: #d24100;
+  --ember-deep: #762700;
+
+  /* the cabinet's material names, all cut from the one family */
+  --walnut-900: var(--s-900);
+  --walnut-800: var(--s-800);
+  --walnut-700: var(--s-700);
+  --walnut-600: var(--s-600);
+  --bakelite: var(--s-100);
+  --bakelite-dark: var(--s-200);
+  --brass: var(--s-500);
+  --brass-light: var(--s-300);
+  --amber-1: var(--s-300);
+  --amber-2: var(--s-400);
+  --needle: var(--ember-deep);
+  --ink: var(--s-900);
+  --ink-soft: var(--s-700);
   --vu: 0;
-  --font-deco: 'Limelight', 'Georgia', serif;
-  --font-te-display: 'Ramabhadra', 'Noto Sans Telugu', 'Noto Sans Devanagari', sans-serif;
-  --font-te: 'Mandali', 'Noto Sans Telugu', 'Noto Sans Devanagari', sans-serif;
-  --font-mono: 'Courier Prime', 'Courier New', 'Mandali', 'Noto Sans Telugu', monospace;
-  --font-ui:
-    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Mandali', 'Noto Sans Telugu',
+
+  /* Two faces: Dune Rise for names, titles and labels; Roboto for sentences, numbers and small
+     text. The browser takes only the glyphs each lacks (Telugu, Devanagari, any missing accent or
+     symbol) from the faces after it, so no name ever loses a letter. */
+  --font-display:
+    'Dune Rise', 'Roboto', 'Mandali', 'Noto Sans Telugu', 'Noto Sans Devanagari', system-ui,
     sans-serif;
+  --font-body:
+    'Roboto', 'Mandali', 'Noto Sans Telugu', 'Noto Sans Devanagari', system-ui, sans-serif;
+
+  /* the names cabinet.css uses */
+  --font-deco: var(--font-display);
+  --font-te-display: var(--font-display);
+  --font-ui: var(--font-body);
+  --font-te: var(--font-body);
+  --font-mono: var(--font-body);
   --radius: 22px;
-  --focus: 0 0 0 3px var(--brass-light), 0 0 0 5px var(--ink);
+}
+@supports (color: oklch(0.5 0.1 78)) {
+  :root {
+    --s-100: oklch(0.94 0.04 87);
+    --s-500: oklch(0.58 0.16 78);
+    --s-900: oklch(0.24 0.08 69);
+    --ember: oklch(0.58 0.19 38);
+  }
 }
