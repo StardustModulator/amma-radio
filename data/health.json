@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T02:26:32.382Z",
+  "generatedAt": "2026-12-23T10:11:52.304Z",
   "channels": [
     {
       "id": "UC6ygpyydpFHCJK_KiXRUVNQ",
@@ -8,7 +8,7 @@
         "te": "ఆరియా అమృత్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-23T02:26:32.382Z",
+      "lastListedAt": "2026-12-23T10:11:52.304Z",
       "listed": 65,
       "onAir": 64,
       "skipped": [
@@ -32,14 +32,14 @@
         "te": "ఆరియా అమృత్ ఇంగ్లీష్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-23T02:26:32.382Z",
-      "listed": 12,
-      "onAir": 12,
+      "lastListedAt": "2026-12-23T10:11:52.304Z",
+      "listed": 13,
+      "onAir": 13,
       "skipped": [],
       "newest": {
-        "id": "_r81cw-Rnt8",
-        "title": "sunrise Sweet English Song",
-        "publishedAt": "2026-12-21T04:30:26.000Z",
+        "id": "hONz_A4JgIc",
+        "title": "Lever du soleil : douce chanson beautiful sunrise french song",
+        "publishedAt": "2026-12-23T04:30:32.000Z",
         "onAir": true
       }
     },
@@ -50,7 +50,7 @@
         "te": "ఆరియా అమృత్ తెలుగు కథలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-23T02:26:32.382Z",
+      "lastListedAt": "2026-12-23T10:11:52.304Z",
       "listed": 36,
       "onAir": 36,
       "skipped": [],
@@ -68,7 +68,7 @@
     "hindi": 4,
     "english": 8,
     "spanish": 5,
-    "french": 3,
+    "french": 4,
     "stories-te": 42,
     "stories-hi": 0,
     "stories-en": 0,
