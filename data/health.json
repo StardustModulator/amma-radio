@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T07:57:21.246Z",
+  "generatedAt": "2026-12-30T16:11:21.544Z",
   "channels": [
     {
       "id": "UC6ygpyydpFHCJK_KiXRUVNQ",
@@ -8,9 +8,9 @@
         "te": "ఆరియా అమృత్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-30T07:57:21.246Z",
-      "listed": 65,
-      "onAir": 64,
+      "lastListedAt": "2026-12-30T16:11:21.544Z",
+      "listed": 66,
+      "onAir": 65,
       "skipped": [
         {
           "id": "7IwaQjlGUO0",
@@ -19,9 +19,9 @@
         }
       ],
       "newest": {
-        "id": "jWjHoJ4cW2Y",
-        "title": "ఓం శ్రీ బాలా త్రిపుర వాసిని",
-        "publishedAt": "2026-12-16T05:30:34.000Z",
+        "id": "bt417WJyCBo",
+        "title": "మా ఇంటి దీపమా  బాలా త్రిపుర సుందరీ",
+        "publishedAt": "2026-12-30T14:30:42.000Z",
         "onAir": true
       }
     },
@@ -32,7 +32,7 @@
         "te": "ఆరియా అమృత్ ఇంగ్లీష్ పాటలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-30T07:57:21.246Z",
+      "lastListedAt": "2026-12-30T16:11:21.544Z",
       "listed": 13,
       "onAir": 13,
       "skipped": [],
@@ -50,7 +50,7 @@
         "te": "ఆరియా అమృత్ తెలుగు కథలు"
       },
       "source": "api",
-      "lastListedAt": "2026-12-30T07:57:21.246Z",
+      "lastListedAt": "2026-12-30T16:11:21.544Z",
       "listed": 36,
       "onAir": 36,
       "skipped": [],
@@ -63,8 +63,8 @@
     }
   ],
   "stations": {
-    "bhakti": 40,
-    "telugu": 50,
+    "bhakti": 41,
+    "telugu": 51,
     "hindi": 4,
     "english": 8,
     "spanish": 5,
